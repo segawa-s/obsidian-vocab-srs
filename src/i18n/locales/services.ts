@@ -1,0 +1,33 @@
+const locale: { en: Record<string, string>; ja: Record<string, string> } = {
+  en: {
+    duplicateWord: "This word is already registered",
+    noteNotFound: "Note not found: {path}",
+    noVocabBlock: "Update cancelled because the vocab block was not found",
+    updateFailed: "Update failed",
+    variantUsed: "“{word}” wasn't found, so results for “{variant}” are shown (it will be saved with this spelling)",
+    aiEstimated: "“{word}” isn't in the dictionary, so AI ({name}) guessed its meaning. Check it before saving",
+    aiNoMeaning: "AI ({name}) couldn't determine a meaning either. Check the spelling or enter the meaning yourself",
+    aiPrefixed: "AI: {message}",
+    offline: "You're offline. Enter the meaning manually",
+    partialFailure: "Some lookups failed (network error)",
+    tooManyDefinitions: "Many English definitions, so only the first {n} were translated by AI",
+    aiTranslateFailed: "AI translation: {message} (you can continue with Wiktionary translations or manual input)",
+    noJapanese: "No Japanese translation found on Wiktionary. Enter the meaning using the English definitions as a guide",
+  },
+  ja: {
+    duplicateWord: "この単語はすでに登録されています",
+    noteNotFound: "ノートが見つかりません: {path}",
+    noVocabBlock: "vocab ブロックが見つからないため更新を中止しました",
+    updateFailed: "更新に失敗しました",
+    variantUsed: "「{word}」は見つからなかったため、「{variant}」の結果を表示しています（この表記で登録します）",
+    aiEstimated: "辞書に「{word}」が見つからなかったため、AI（{name}）が意味を推定しました。内容を確認してから保存してください",
+    aiNoMeaning: "AI（{name}）も意味を判断できませんでした。綴りを確認するか、意味を手入力してください",
+    aiPrefixed: "AI: {message}",
+    offline: "オフラインのため、意味を手動で入力してください",
+    partialFailure: "一部の取得に失敗しました（通信エラー）",
+    tooManyDefinitions: "英語の定義が多いため、AI翻訳は先頭{n}件のみです",
+    aiTranslateFailed: "AI翻訳: {message}（Wiktionaryの訳・手入力で続けられます）",
+    noJapanese: "Wiktionaryに日本語訳が見つかりませんでした。英語の定義を参考に、意味を入力してください",
+  },
+};
+export default locale;

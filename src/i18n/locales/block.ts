@@ -1,0 +1,33 @@
+const locale: { en: Record<string, string>; ja: Record<string, string> } = {
+  en: {
+    parseError: "Couldn't read the word data: {error}. Restore it from file history (File recovery) or fix the JSON. The plugin won't modify this note.",
+    added: "Added: {date}",
+    note: "Note: {note}",
+    progress: "Progress ({studied}/{total} cards studied)",
+    suspended: "Excluded",
+    cardStatus: "{mastery} · {reviews} reviews · {lapses} lapses · next {due}",
+    notStudied: "Not studied",
+    edit: "Edit",
+    addMore: "Add meaning or context",
+    quizExamples: "Review examples",
+    generating: "Generating example…",
+    noneYetAi: "None yet (created during review)",
+    noneYetNoAi: "None yet (enable AI in settings to create them)",
+  },
+  ja: {
+    parseError: "単語データを読み込めません: {error}。ファイル履歴（ファイルリカバリー）から復元するか、JSONを修正してください。プラグインはこのノートを書き換えません。",
+    added: "登録日: {date}",
+    note: "メモ: {note}",
+    progress: "学習状況（{studied}/{total}枚 学習済み）",
+    suspended: "除外中",
+    cardStatus: "{mastery}・復習{reviews}回・忘却{lapses}回・次回 {due}",
+    notStudied: "未学習",
+    edit: "編集",
+    addMore: "意味・文脈を追加",
+    quizExamples: "復習で出る例文",
+    generating: "例文を作成中…",
+    noneYetAi: "まだありません（復習のときに作成します）",
+    noneYetNoAi: "まだありません（設定で AI を使えるようにすると作成します）",
+  },
+};
+export default locale;

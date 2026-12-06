@@ -1,0 +1,40 @@
+# タグ（例: 0.1.0。先頭に v を付けない）を push すると、ビルドして GitHub Release を作る。
+# Obsidian のコミュニティプラグインは、Release に添付された main.js / manifest.json / styles.css を配布する。
+name: Release
+
+on:
+  push:
+    tags:
+      - "*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: npm
+
+      - run: npm ci
+
+      - name: Check that the tag matches manifest.json
+        run: |
+          v=$(node -p "require('./manifest.json').version")
+          if [ "$v" != "${GITHUB_REF_NAME}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match manifest.json version $v"; exit 1
+          fi
+
+      - run: npm test
+
+      - run: npm run build
+
+      - name: Create release (draft)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "${GITHUB_REF_NAME}" main.js manifest.json styles.css --title "${GITHUB_REF_NAME}" --generate-notes --draft
