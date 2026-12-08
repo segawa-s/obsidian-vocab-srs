@@ -34,7 +34,7 @@ export class AddWordModal extends Modal {
   private word = "";
   private editor: SenseEditor | null = null;
   private ctx: ContextDraft = { sentence: "" };
-  /** 新しい単語を入れる単語帳（初期値は選択中の単語帳） */
+  /** 新しい単語を入れる単語帳（初期値は前回登録した単語帳） */
   private deck = 1;
   private lookup: LookupResult | null = null;
   private saved = false;
@@ -64,7 +64,7 @@ export class AddWordModal extends Modal {
     this.bodyEl = this.contentEl.createDiv({ cls: "vocab-add-body" });
     this.footerEl = this.contentEl.createDiv({ cls: "vocab-actions vocab-sticky" });
 
-    this.deck = this.plugin.activeDeck();
+    this.deck = this.plugin.addDeckDefault();
     const p = this.prefill;
     if (p) {
       this.ctx = { sentence: p.contextSentence ?? "", translation: p.contextTranslation, note: p.contextNote };
@@ -289,12 +289,12 @@ export class AddWordModal extends Modal {
     const wordEl = head.createSpan({ cls: "vocab-new-word", text: word });
     head.createSpan({ cls: "vocab-badge vocab-unreg", text: t("add.badgeNew") });
     const pronEl = head.createSpan({ cls: "vocab-muted" });
+    this.renderDeckPicker(this.bodyEl);
     this.renderRelated(this.bodyEl, word);
 
     const edHost = this.bodyEl.createDiv();
     this.editor = new SenseEditor(edHost, restoredRows ?? [], { perPos: this.plugin.settings.defaultCheckedPerPos, emptyText: t("add.fetchingNew") });
     this.renderEditorTools(this.bodyEl);
-    this.renderDeckPicker(this.bodyEl);
     this.renderContextForm(this.bodyEl, true);
     this.renderSaveBar(async () => this.saveNew());
 
@@ -351,6 +351,7 @@ export class AddWordModal extends Modal {
           context: this.ctx,
           apiFetched: !!this.lookup?.dictionaryFound,
         });
+        await this.plugin.rememberAddDeck(this.deck);
         new Notice(t("add.created", { word: this.word, n: sel.length }));
         this.finish(path);
       } catch (e) {
@@ -372,9 +373,9 @@ export class AddWordModal extends Modal {
     return tools;
   }
 
-  /** 保存先の単語帳。選べる単語帳が 2 つ以上あるときだけ出す */
+  /** 保存先の単語帳。何も選ばなければ前回と同じ単語帳に入る */
   private renderDeckPicker(parent: HTMLElement): void {
-    const choices = this.plugin.deckChoices();
+    const choices = this.plugin.allDeckChoices();
     if (choices.length < 2) return;
     deckPicker(parent, choices, this.deck, (n) => (this.deck = n));
   }

@@ -69,12 +69,15 @@ export function renderWordSummary(el: HTMLElement, data: WordData, opts: Summary
 }
 
 /** 単語帳の選択欄（ラベル付きのドロップダウン） */
-export function deckPicker(parent: HTMLElement, decks: { n: number; label: string }[], current: number, onChange: (n: number) => void): HTMLSelectElement {
+export function deckPicker(parent: HTMLElement, decks: { n: number; label: string; locked?: boolean }[], current: number, onChange: (n: number) => void): HTMLSelectElement {
   const f = parent.createDiv({ cls: "vocab-deck-pick" });
   const id = `vocab-deck-${Math.random().toString(36).slice(2, 8)}`;
   f.createEl("label", { text: t("common.deck"), attr: { for: id } });
   const sel = f.createEl("select", { cls: "dropdown", attr: { id } });
-  for (const d of decks) sel.createEl("option", { value: String(d.n), text: d.label });
+  for (const d of decks) {
+    const o = sel.createEl("option", { value: String(d.n), text: d.locked ? t("common.deckPro", { name: d.label }) : d.label });
+    o.disabled = !!d.locked;
+  }
   sel.value = String(current);
   sel.addEventListener("change", () => onChange(Number(sel.value)));
   return sel;

@@ -33,6 +33,13 @@ describe("単語帳", () => {
     expect(effectiveDeck(4, 3, true)).toBe(1);
   });
 
+  it("登録先の初期値は前回の単語帳。Pro が切れた・単語帳を減らしたときは 1", () => {
+    // addDeckDefault は effectiveDeck(lastAddDeck, 単語帳の数, Pro) を返す
+    expect(effectiveDeck(3, 3, true)).toBe(3);
+    expect(effectiveDeck(3, 3, false)).toBe(1);
+    expect(effectiveDeck(3, 2, true)).toBe(1);
+  });
+
   it("単語帳の番号はノートに保存され、フロントマターにも出る（カテゴリは出さない）", () => {
     const d = newWordData({ word: "conduct", deck: 2, senses: [{ pos: "verb", meaning_ja: "行う", source: "manual" }] });
     expect(d.deck).toBe(2);

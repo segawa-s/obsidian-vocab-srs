@@ -437,6 +437,22 @@ export default class VocabPlugin extends Plugin {
     return out;
   }
 
+  /** 登録画面の選択肢。すべての単語帳を出し、使えないものは鍵付き（選べない） */
+  allDeckChoices(): { n: number; label: string; locked: boolean }[] {
+    return Array.from({ length: this.deckCount() }, (_, i) => ({ n: i + 1, label: this.deckLabel(i + 1), locked: !this.deckUsable(i + 1) }));
+  }
+
+  /** 新しい単語の登録先の初期値＝前回登録した単語帳（使えなければ 1） */
+  addDeckDefault(): number {
+    return effectiveDeck(this.settings.lastAddDeck, this.deckCount(), this.isPro);
+  }
+
+  async rememberAddDeck(n: number): Promise<void> {
+    if (this.settings.lastAddDeck === n) return;
+    this.settings.lastAddDeck = n;
+    await this.saveSettings();
+  }
+
   deckWordCount(n: number): number {
     return this.index.all().filter((w) => deckOf(w.data) === n).length;
   }

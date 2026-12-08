@@ -22,6 +22,8 @@ export interface VocabSettings {
   deckNames: string[];
   /** 選択中の単語帳（1始まり） */
   activeDeck: number;
+  /** 前回、新しい単語を登録した単語帳（次の登録の初期値） */
+  lastAddDeck: number;
   /** Pro ライセンスキー */
   licenseKey: string;
   newPerDay: number;
@@ -53,6 +55,7 @@ export const DEFAULT_SETTINGS: VocabSettings = {
   onlineSuggest: true,
   deckNames: [...DEFAULT_DECK_NAMES],
   activeDeck: 1,
+  lastAddDeck: 1,
   licenseKey: "",
   newPerDay: 20,
   reviewLimit: 100,
