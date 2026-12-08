@@ -15,6 +15,9 @@ describe("単語帳", () => {
     expect(deckOf({ deck: "x" })).toBe(1);
     expect(deckOf({ deck: 1.5 })).toBe(1);
     expect(deckOf({ deck: 3 })).toBe(3);
+    // 上限は無い
+    expect(deckOf({ deck: 25 })).toBe(25);
+    expect(deckUsable(25, true)).toBe(true);
   });
 
   it("初期名は 1, 2, 3。空の名前は番号で表示", () => {

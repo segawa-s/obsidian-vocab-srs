@@ -175,6 +175,8 @@ body.theme-light {
 .vocab-deck.is-on .vocab-deck-count { color: var(--vocab-blue); }
 .vocab-decks button.vocab-deck.is-locked { color: var(--text-faint); }
 .vocab-deck-lock { display: inline-flex; }
+.vocab-decks button.vocab-deck-add { flex: 0 0 auto; min-width: 40px; padding: 4px 10px; color: var(--text-muted); }
+.vocab-decks button.vocab-deck-add svg { width: 16px; height: 16px; }
 .vocab-deck-lock svg { width: 13px; height: 13px; }
 .vocab-deck-locked .setting-item-description { color: var(--text-faint); }
 .vocab-license-input { width: 22em; max-width: 100%; font-family: var(--font-monospace); font-size: var(--font-ui-smaller); }

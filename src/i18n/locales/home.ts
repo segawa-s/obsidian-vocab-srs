@@ -1,6 +1,8 @@
 // ダッシュボード（src/ui/HomeView.ts）
 const locale: { en: Record<string, string>; ja: Record<string, string> } = {
   en: {
+    deckAdd: "Add deck",
+    deckAdded: "Added deck {name}. Rename it in Settings → Vocab SRS → Decks.",
     decksAria: "Deck",
     deckLocked: "Decks 2 and later are a Pro feature. Enter a license key in Settings → Vocab SRS → Decks.",
     deckLockedTitle: "Pro feature",
@@ -28,6 +30,8 @@ const locale: { en: Record<string, string>; ja: Record<string, string> } = {
     loading: "Loading…",
   },
   ja: {
+    deckAdd: "単語帳を追加",
+    deckAdded: "単語帳 {name} を追加しました。名前は 設定 → Vocab SRS → 単語帳 で変えられます。",
     decksAria: "単語帳",
     deckLocked: "単語帳 2 以降は Pro の機能です。設定 → Vocab SRS → 単語帳 でライセンスキーを入力してください。",
     deckLockedTitle: "Pro の機能",

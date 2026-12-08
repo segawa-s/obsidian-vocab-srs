@@ -28,7 +28,7 @@ import { renderWordBlock } from "./ui/wordBlock";
 import { renderExampleSentence } from "./ui/common";
 import { DuplicateWordError } from "./errors";
 import { translateCandidates } from "./core/gemini";
-import { DEFAULT_DECK_NAMES, MAX_DECKS, deckName, deckOf, deckUsable, effectiveDeck } from "./core/decks";
+import { DEFAULT_DECK_NAMES, deckName, deckOf, deckUsable, effectiveDeck } from "./core/decks";
 import { LicensePayload, verifyLicense } from "./core/license";
 
 export default class VocabPlugin extends Plugin {
@@ -169,7 +169,7 @@ export default class VocabPlugin extends Plugin {
     this.settings.aiKeyFallback = { ...(this.settings.aiKeyFallback ?? {}) };
     this.settings.aiKeyHint = { ...(this.settings.aiKeyHint ?? {}) };
     const names = Array.isArray(this.settings.deckNames) ? this.settings.deckNames.map((x) => String(x ?? "")) : [];
-    this.settings.deckNames = names.length ? names.slice(0, MAX_DECKS) : [...DEFAULT_DECK_NAMES];
+    this.settings.deckNames = names.length ? names : [...DEFAULT_DECK_NAMES];
     // Gemini 専用だった頃の設定を、プロバイダー別の設定へ移す
     const r = this.settings as unknown as Record<string, unknown>;
     if (typeof saved.geminiModel === "string") {
@@ -418,6 +418,17 @@ export default class VocabPlugin extends Plugin {
     this.settings.activeDeck = n;
     await this.saveSettings();
     this.notifyDecks();
+  }
+
+  /** 単語帳を 1 つ増やして選択する（Pro のみ）。名前は番号 */
+  async addDeck(): Promise<number | null> {
+    if (!this.isPro) return null;
+    const n = this.settings.deckNames.length + 1;
+    this.settings.deckNames.push(String(n));
+    this.settings.activeDeck = n;
+    await this.saveSettings();
+    this.notifyDecks();
+    return n;
   }
 
   notifyDecks(): void {

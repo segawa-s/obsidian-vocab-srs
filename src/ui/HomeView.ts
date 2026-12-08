@@ -94,7 +94,6 @@ class DashboardComponent extends MarkdownRenderChild {
 /** 単語帳の切り替え。2 以降は Pro が無いと鍵付きで表示する */
 function renderDeckSwitcher(p: VocabPlugin, el: HTMLElement): void {
   const count = p.deckCount();
-  if (count < 2) return;
   const active = p.activeDeck();
   const nav = el.createDiv({ cls: "vocab-decks", attr: { role: "radiogroup", "aria-label": t("home.decksAria") } });
   for (let n = 1; n <= count; n++) {
@@ -112,6 +111,18 @@ function renderDeckSwitcher(p: VocabPlugin, el: HTMLElement): void {
       else new Notice(t("home.deckLocked"));
     });
   }
+  // ＋で単語帳を増やす（上限なし）。Pro でなければ案内だけ
+  const add = nav.createEl("button", { cls: "vocab-deck vocab-deck-add", attr: { "aria-label": t("home.deckAdd"), title: t("home.deckAdd") } });
+  setIcon(add, "plus");
+  add.addEventListener("click", () => {
+    if (!p.isPro) {
+      new Notice(t("home.deckLocked"));
+      return;
+    }
+    void p.addDeck().then((n) => n && new Notice(t("home.deckAdded", { name: p.deckLabel(n) })));
+  });
+  // 選択中の単語帳が見えるように横スクロール
+  window.requestAnimationFrame(() => nav.querySelector<HTMLElement>(".vocab-deck.is-on")?.scrollIntoView({ block: "nearest", inline: "nearest" }));
 }
 
 export function renderDashboard(plugin: VocabPlugin, el: HTMLElement): MarkdownRenderChild {

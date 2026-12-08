@@ -2,7 +2,7 @@ import { App, Notice, PluginSettingTab, Setting } from "obsidian";
 import type VocabPlugin from "./main";
 import { AI_PRESETS, presetOf } from "./core/ai";
 import { LANGUAGES, Lang, setLanguage, t } from "./i18n";
-import { DEFAULT_DECK_NAMES, MAX_DECKS } from "./core/decks";
+import { DEFAULT_DECK_NAMES } from "./core/decks";
 import { PRO_URL } from "./core/license";
 
 export interface VocabSettings {
@@ -106,11 +106,10 @@ export class VocabSettingTab extends PluginSettingTab {
         });
       if (!usable) row.settingEl.addClass("vocab-deck-locked");
     });
-    if (p.isPro && p.settings.deckNames.length < MAX_DECKS) {
+    if (p.isPro) {
       new Setting(containerEl).addButton((b) =>
         b.setButtonText(t("settings.deckAdd")).onClick(async () => {
-          p.settings.deckNames.push(String(p.settings.deckNames.length + 1));
-          await p.saveSettings();
+          await p.addDeck();
           this.display();
         }),
       );
