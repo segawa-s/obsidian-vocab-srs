@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "minAppVersion": "1.11.4",
   "description": "Build an English vocabulary notebook with dictionary lookup, duplicate detection, CEFR levels and FSRS spaced-repetition flashcards.",
-  "author": "Sega1",
+  "author": "segawa-s",
   "isDesktopOnly": false,
   "authorUrl": "https://github.com/segawa-s"
 }
