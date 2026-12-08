@@ -12,7 +12,7 @@ Each word is a normal Markdown note in your vault. Vocab SRS looks up meanings, 
 
 - **Add words fast** — type two letters and pick from suggestions (your words, a bundled list of about 40,000 words, and optional online suggestions).
 - **Duplicate detection** — if a word or a similar meaning is already saved, you are told before anything is written. New meanings are appended to the existing note instead of creating a second file.
-- **Dictionary lookup** — meanings by part of speech from Wiktionary, plus English definitions, examples, pronunciation and audio from the Free Dictionary API. Everything stays editable, and your own meanings are never overwritten by a later lookup.
+- **Dictionary lookup** — meanings by part of speech from Wiktionary, plus English definitions, examples and pronunciation from the Free Dictionary API. Everything stays editable, and your own meanings are never overwritten by a later lookup.
 - **CEFR difficulty** — the answer page shows the word's level (A1–C2) from the CEFR-J Wordlist and the Octanove C1/C2 list. Words not in those lists get an estimated level, clearly marked as "Estimated".
 - **FSRS reviews** — one flashcard per meaning, scheduled by [FSRS](https://github.com/open-spaced-repetition/ts-fsrs). Quiz with the word alone, or with a short example sentence where the word is highlighted.
 - **Low-stress scheduling** — a missed card comes back once, 10 minutes later, instead of looping; review dates are spread so they don't pile up on one day; a daily review limit carries the rest over to the next days and reduces new cards when you are behind.
@@ -77,7 +77,7 @@ Vocab SRS works offline for reviewing and editing. It connects to the following 
 | Service | When | What is sent |
 |---|---|---|
 | [Wiktionary](https://www.wiktionary.org/) (Japanese and English, MediaWiki API) | When you look up a word | The word |
-| [Free Dictionary API](https://dictionaryapi.dev/) | When you look up a word; when you play pronunciation audio | The word |
+| [Free Dictionary API](https://dictionaryapi.dev/) | When you look up a word | The word |
 | [Datamuse API](https://www.datamuse.com/api/) | While you type in the add-word box, if *Online suggestions* is on | The letters you have typed (and your Datamuse key, if set) |
 | The AI provider you choose (Google Gemini, OpenAI, DeepSeek, Groq, OpenRouter, your own Ollama, or a custom OpenAI-compatible URL) | Only if you set an API key: when looking up a word, and when example sentences are created | The word, its English definitions and examples, and the meanings you saved. Your notes, memos and saved context sentences are not sent. |
 

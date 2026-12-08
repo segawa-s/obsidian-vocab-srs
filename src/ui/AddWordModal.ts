@@ -5,7 +5,7 @@ import type VocabPlugin from "../main";
 import { DuplicateWordError } from "../errors";
 import { SuggestInput } from "./SuggestInput";
 import { EditableCandidate, SenseEditor, toEditable } from "./SenseEditor";
-import { ConfirmModal, deckPicker, fmtDate, iconButton, playAudio, renderWordSummary } from "./common";
+import { ConfirmModal, deckPicker, fmtDate, iconButton, renderWordSummary } from "./common";
 import { deckOf } from "../core/decks";
 import { isValidWordInput, normalizeWord } from "../core/normalize";
 import { findRelated } from "../core/inflect";
@@ -319,7 +319,6 @@ export class AddWordModal extends Modal {
     }
     this.lookup = res;
     if (res.pronunciation) pronEl.setText(` ${res.pronunciation}`);
-    if (res.audio) iconButton(head, "volume-2", "", "vocab-icon-only", () => playAudio(res.audio!));
     const manual = this.editor.rows.filter((r) => r.source === "manual");
     this.editor.rows = [...toEditable(res.candidates, this.plugin.settings.defaultCheckedPerPos), ...manual];
     if (!this.editor.rows.length) this.editor.addManual();

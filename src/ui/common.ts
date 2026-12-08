@@ -18,14 +18,6 @@ export function sourceBadge(el: HTMLElement, s: Pick<Sense, "source" | "edited" 
   el.createSpan({ cls: `vocab-badge vocab-src-${s.source}${aiTr ? " is-ai-tr" : ""}${s.edited ? " is-edited" : ""}`, text: label, attr: { title: s.source_info?.provider ?? "" } });
 }
 
-export function playAudio(url: string): void {
-  try {
-    void new Audio(url).play();
-  } catch {
-    // 再生不可の環境
-  }
-}
-
 export interface SummaryOptions {
   maxPerPos?: number;
   showContexts?: boolean;

@@ -7,7 +7,7 @@ import type VocabPlugin from "../main";
 import { CardRef, RatingValue, formatInterval, previewIntervals } from "../core/srs";
 import { posLabel } from "../core/senses";
 import { newId } from "../core/ids";
-import { iconButton, playAudio, renderExampleSentence } from "./common";
+import { iconButton, renderExampleSentence } from "./common";
 import { ReviewExample } from "../core/examples";
 import { HOME_VIEW } from "./HomeView";
 import { t } from "../i18n";
@@ -136,9 +136,6 @@ export class ReviewView extends ItemView {
     const ex = this.example(cur.ref.path, cur.ref.senseId);
     const waiting = !ex && this.plugin.settings.exampleQuiz && this.plugin.examples.isPending(cur.ref.senseId);
     const card = el.createDiv({ cls: `vocab-flashcard${this.flipped ? " is-flipped" : ""}${ex ? " has-example" : ""}` });
-    const audio = (parent: HTMLElement) => {
-      if (w.audio) iconButton(parent, "volume-2", "", "vocab-icon-only", () => playAudio(w.audio!)).setAttr("aria-label", t("review.playAudio"));
-    };
 
     if (!this.flipped) {
       // ---- 1ページ目: 問題 ----
@@ -148,14 +145,12 @@ export class ReviewView extends ItemView {
         const ask = front.createDiv({ cls: "vocab-quiz-ask" });
         ask.createSpan({ text: t("review.askMeaning") });
         ask.createSpan({ cls: "vocab-quiz-pos", text: posLabel(sense.pos) });
-        audio(ask);
       } else if (waiting) {
         front.addClass("is-waiting");
         front.createDiv({ cls: "vocab-quiz-skeleton", attr: { "aria-hidden": "true" } });
         front.createDiv({ cls: "vocab-quiz-ask", text: t("review.generatingExample") });
       } else {
-        const title = front.createDiv({ cls: "vocab-card-word", text: w.word, attr: { lang: "en" } });
-        audio(title);
+        front.createDiv({ cls: "vocab-card-word", text: w.word, attr: { lang: "en" } });
         front.createDiv({ cls: "vocab-card-pos", text: t("review.posPrefix", { pos: posLabel(sense.pos) }) });
         if (this.plugin.settings.showExampleOnFront && sense.example_en) front.createDiv({ cls: "vocab-card-example", text: sense.example_en });
         if (this.exampleNote) front.createDiv({ cls: "vocab-quiz-note", text: this.exampleNote });
@@ -183,7 +178,6 @@ export class ReviewView extends ItemView {
         badge.createSpan({ cls: "vocab-cefr-level", text: cefr.level });
         if (cefr.estimated) badge.createSpan({ cls: "vocab-cefr-est", text: t("review.cefrEstimated") });
       }
-      audio(head);
       back.createDiv({ cls: "vocab-card-meaning", text: sense.meaning_ja });
       if (ex) {
         const box = back.createDiv({ cls: "vocab-answer-example" });
