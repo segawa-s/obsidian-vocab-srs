@@ -129,7 +129,7 @@ export class ExampleStore extends Events {
       try {
         if (!this.canCall()) return 0;
         const wait = this.lastCall + MIN_INTERVAL_MS - Date.now();
-        if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+        if (wait > 0) await new Promise((r) => window.setTimeout(r, wait));
         this.lastCall = Date.now();
         const res = await generateExamples(http, ai, todo);
         const model = `${ai.name} ${ai.model}`;

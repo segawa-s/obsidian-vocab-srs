@@ -327,7 +327,7 @@ body.theme-light {
 mark.vocab-target {
   color: var(--vocab-orange); background: color-mix(in srgb, var(--vocab-orange) 13%, transparent);
   font-weight: 700; padding: 0 0.12em; border-radius: 4px;
-  text-decoration: underline 2px color-mix(in srgb, var(--vocab-orange) 70%, transparent); text-underline-offset: 0.2em;
+  text-decoration-line: underline; text-decoration-thickness: 2px; text-decoration-color: color-mix(in srgb, var(--vocab-orange) 70%, transparent); text-underline-offset: 0.2em;
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
 .vocab-quiz-ask { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; color: var(--text-muted); font-size: var(--font-ui-small); margin-top: 6px; }

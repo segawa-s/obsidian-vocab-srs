@@ -333,7 +333,6 @@ export class VocabSettingTab extends PluginSettingTab {
       s
         .setLimits(3, 30, 1)
         .setValue(p.settings.maxTranslate)
-        .setDynamicTooltip()
         .onChange(async (v) => {
           p.settings.maxTranslate = v;
           await p.saveSettings();
@@ -345,7 +344,6 @@ export class VocabSettingTab extends PluginSettingTab {
       s
         .setLimits(1, 10, 1)
         .setValue(p.settings.defaultCheckedPerPos)
-        .setDynamicTooltip()
         .onChange(async (v) => {
           p.settings.defaultCheckedPerPos = v;
           await p.saveSettings();
@@ -397,7 +395,6 @@ export class VocabSettingTab extends PluginSettingTab {
       s
         .setLimits(0.7, 0.97, 0.01)
         .setValue(p.settings.desiredRetention)
-        .setDynamicTooltip()
         .onChange(async (v) => {
           p.settings.desiredRetention = v;
           await p.saveSettings();

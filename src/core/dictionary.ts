@@ -63,7 +63,7 @@ export async function fetchDictionary(http: HttpFn, word: string, retryDelayMs =
   let res = await safeRequest(http, { url });
   // このAPIは一時的に 502 などを返すことがあるので、サーバーエラーは1回だけ再試行する
   if (res.status >= 500) {
-    await new Promise((r) => setTimeout(r, retryDelayMs));
+    await new Promise((r) => window.setTimeout(r, retryDelayMs));
     res = await safeRequest(http, { url });
   }
   if (res.status === 404) throw new ApiError("not_found", t("core.err.dictNotFound", { word }));
