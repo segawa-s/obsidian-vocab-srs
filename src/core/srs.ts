@@ -3,7 +3,7 @@
 // WindowsとiPhoneでオフライン中にそれぞれ復習しても、同期後は両方のログが合流して同じ状態になる。
 
 import { t } from "../i18n";
-import { Card, Grade, Rating, State, StrategyMode, createEmptyCard, fsrs, FSRS } from "ts-fsrs";
+import { Card, Rating, State, StrategyMode, createEmptyCard, fsrs, FSRS } from "ts-fsrs";
 import { seededRandom, shuffle } from "./order";
 
 export type RatingValue = 1 | 2 | 3 | 4;
@@ -105,7 +105,7 @@ export function replay(logs: ReviewLogEntry[], scheduler: FSRS): Map<string, Car
     const at = new Date(l.at);
     const prev = states.get(l.card);
     const card = prev ? prev.card : createEmptyCard(at);
-    const next = withSeed(l.card, () => scheduler.next(card, at, l.rating as Grade, (r) => r.card));
+    const next = withSeed(l.card, () => scheduler.next(card, at, l.rating, (r) => r.card));
     states.set(l.card, {
       card: next,
       reviews: (prev?.reviews ?? 0) + 1,
