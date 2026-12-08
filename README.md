@@ -1,10 +1,12 @@
-# Vocab SRS
+# Vocabit — vocabulary flashcards with spaced repetition (SRS) for Obsidian
 
-Build an English vocabulary notebook inside Obsidian and review it with FSRS spaced repetition.
+Build an English vocabulary notebook inside Obsidian and review it as flashcards with FSRS spaced repetition. Formerly named *Vocab SRS*.
 
-Each word is a normal Markdown note in your vault. Vocab SRS looks up meanings, warns you about duplicates, shows how difficult a word is (CEFR A1–C2), and schedules reviews so you see each word right before you would forget it.
+Each word is a normal Markdown note in your vault. Vocabit looks up meanings, warns you about duplicates, shows how difficult a word is (CEFR A1–C2), and schedules reviews so you see each word right before you would forget it.
 
 > **Current scope:** meanings are looked up **in Japanese** (from Japanese Wiktionary and the translation tables of English Wiktionary). The plugin is therefore most useful for Japanese speakers learning English today. The interface is available in English and Japanese. More meaning languages are planned.
+
+*Keywords: vocabulary, flashcards, spaced repetition, SRS, FSRS, Anki-style review, English learning, word list, dictionary, CEFR, 英単語, 単語帳.*
 
 日本語の説明は [README.ja.md](README.ja.md) にあります。
 
@@ -23,13 +25,13 @@ Each word is a normal Markdown note in your vault. Vocab SRS looks up meanings, 
 ## Installation
 
 ### From Community plugins
-Settings → Community plugins → Browse → search for **Vocab SRS** → Install → Enable.
+Settings → Community plugins → Browse → search for **Vocabit** → Install → Enable.
 (Available after the plugin is accepted into the community directory.)
 
 ### Manually
 1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/segawa-s/obsidian-vocab-srs/releases/latest).
 2. Put them in `<your vault>/.obsidian/plugins/vocab-srs/`.
-3. Reload Obsidian and enable **Vocab SRS** under Settings → Community plugins.
+3. Reload Obsidian and enable **Vocabit** under Settings → Community plugins.
 
 ## Getting started
 
@@ -73,7 +75,7 @@ Everything in this plugin is free except **decks 2 and later**, which require a 
 
 ## Network use
 
-Vocab SRS works offline for reviewing and editing. It connects to the following services only for the purposes listed. **No telemetry or analytics are collected, and no account is required.**
+Vocabit works offline for reviewing and editing. It connects to the following services only for the purposes listed. **No telemetry or analytics are collected, and no account is required.**
 
 | Service | When | What is sent |
 |---|---|---|

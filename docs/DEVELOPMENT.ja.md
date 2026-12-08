@@ -1,4 +1,4 @@
-# Vocab SRS — Obsidian 英単語学習プラグイン
+# Vocabit — Obsidian 英単語学習プラグイン
 
 英単語の **登録 → 重複確認 → 語義の追記 → 一覧管理 → フラッシュカード復習（FSRS）** を Obsidian 内で完結させる独自プラグインです。Windows と iPhone（Obsidian モバイル）の両方で動くように作っています（`isDesktopOnly: false`。Node.js 専用 API は使っていません）。
 
@@ -66,16 +66,16 @@ npm run build
 ### Vault への配置
 1. `<Vault>/.obsidian/plugins/vocab-srs/` フォルダを作り、上の3ファイルをコピーします。
    - `VOCAB_INSTALL_DIR` を設定してビルドすると自動でコピーされます。
-2. Obsidian の「設定 → コミュニティプラグイン」で制限モードをオフにし、**Vocab SRS** を有効にします。
+2. Obsidian の「設定 → コミュニティプラグイン」で制限モードをオフにし、**Vocabit** を有効にします。
 3. 初回起動時に `Vocabulary/Dashboard.md` と `Vocabulary/Vocabulary.base` が作られます（既にあれば何もしません）。
 
 ### iPhone
-- 同期サービスが `.obsidian/plugins` も同期する場合は、PC で配置すれば iPhone にも届きます。同期後に iPhone の Obsidian で「コミュニティプラグイン」を開き、Vocab SRS が一覧にあって有効になっているかを確認してください。
+- 同期サービスが `.obsidian/plugins` も同期する場合は、PC で配置すれば iPhone にも届きます。同期後に iPhone の Obsidian で「コミュニティプラグイン」を開き、Vocabit が一覧にあって有効になっているかを確認してください。
 - 届かない場合は、ファイルアプリなどで上の3ファイルを `<Vault>/.obsidian/plugins/vocab-srs/` に置いてください。
 
 ## 4. 初期設定と API キー
 
-設定 → Vocab SRS：
+設定 → Vocabit：
 
 | 項目 | 既定 | 説明 |
 |---|---|---|

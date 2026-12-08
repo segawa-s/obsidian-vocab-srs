@@ -2,9 +2,9 @@
 const locale: { en: Record<string, string>; ja: Record<string, string> } = {
   en: {
     deckAdd: "Add deck",
-    deckAdded: "Added deck {name}. Rename it in Settings → Vocab SRS → Decks.",
+    deckAdded: "Added deck {name}. Rename it in Settings → Vocabit → Decks.",
     decksAria: "Deck",
-    deckLocked: "Decks 2 and later are a Pro feature. Enter a license key in Settings → Vocab SRS → Decks.",
+    deckLocked: "Decks 2 and later are a Pro feature. Enter a license key in Settings → Vocabit → Decks.",
     deckLockedTitle: "Pro feature",
     title: "Vocabulary dashboard",
     todayBefore: "Today: ",
@@ -31,9 +31,9 @@ const locale: { en: Record<string, string>; ja: Record<string, string> } = {
   },
   ja: {
     deckAdd: "単語帳を追加",
-    deckAdded: "単語帳 {name} を追加しました。名前は 設定 → Vocab SRS → 単語帳 で変えられます。",
+    deckAdded: "単語帳 {name} を追加しました。名前は 設定 → Vocabit → 単語帳 で変えられます。",
     decksAria: "単語帳",
-    deckLocked: "単語帳 2 以降は Pro の機能です。設定 → Vocab SRS → 単語帳 でライセンスキーを入力してください。",
+    deckLocked: "単語帳 2 以降は Pro の機能です。設定 → Vocabit → 単語帳 でライセンスキーを入力してください。",
     deckLockedTitle: "Pro の機能",
     title: "英単語ダッシュボード",
     todayBefore: "今日のカード ",
