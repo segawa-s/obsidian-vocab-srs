@@ -49,7 +49,7 @@ describe("Gemini の例文応答", () => {
 });
 
 describe("出題に使う例文の選択", () => {
-  const data = newWordData({ word: "stimulate", categories: [], senses: [{ pos: "verb", meaning_ja: "刺激する", source: "manual" }] });
+  const data = newWordData({ word: "stimulate", senses: [{ pos: "verb", meaning_ja: "刺激する", source: "manual" }] });
   const sense = data.senses[0];
   it("作成済みの例文を最優先", () => {
     const ex = pickExample(data, sense, { sense: sense.id, word: "stimulate", en: "Coffee stimulates me.", hl: ["stimulates"], at: "1", dev: "d" });

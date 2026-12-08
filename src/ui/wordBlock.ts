@@ -7,6 +7,7 @@ import { WordData } from "../core/types";
 import { MASTERY_LABEL, masteryOf } from "../core/srs";
 import { fmtDate, iconButton, playAudio, renderExampleSentence, renderWordSummary } from "./common";
 import { posLabel } from "../core/senses";
+import { deckOf } from "../core/decks";
 import { t } from "../i18n";
 
 export function renderWordBlock(plugin: VocabPlugin, src: string, el: HTMLElement, ctx: MarkdownPostProcessorContext): void {
@@ -24,7 +25,7 @@ export function renderWordBlock(plugin: VocabPlugin, src: string, el: HTMLElemen
   head.createSpan({ cls: "vocab-word-title", text: data.word });
   if (data.pronunciation) head.createSpan({ cls: "vocab-muted", text: ` ${data.pronunciation}` });
   if (data.audio) iconButton(head, "volume-2", "", "vocab-icon-only", () => playAudio(data.audio!));
-  const meta = [t("block.added", { date: fmtDate(data.created_at) }), data.categories.length ? data.categories.join(", ") : ""].filter((x) => x).join(t("common.metaSep"));
+  const meta = [t("block.added", { date: fmtDate(data.created_at) }), plugin.decksVisible() ? t("block.deck", { name: plugin.deckLabel(deckOf(data)) }) : ""].filter((x) => x).join(t("common.metaSep"));
   root.createDiv({ cls: "vocab-meta", text: meta });
 
   renderWordSummary(root, data, { maxPerPos: 3 });

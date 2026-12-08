@@ -36,7 +36,7 @@ describe("noteFormat", () => {
     word: "Conduct",
     senses: [cand("verb", "実施する，行う", "To carry out"), cand("noun", "行動，振る舞い", "Behaviour", "manual")],
     context: { sentence: "They conducted an experiment.", translation: "彼らは実験を行った。" },
-    categories: ["TOEIC"],
+    deck: 2,
   });
 
   it("新規ノートを作って読み戻すと同じデータになる", () => {
@@ -191,7 +191,7 @@ describe("一覧の検索・絞り込み（テスト10）", () => {
     pos,
     meaning,
     allMeanings: meaning,
-    categories: [],
+    deck: 1,
     createdAt: created,
     mastery: "new",
     nextReview: null,
@@ -199,7 +199,7 @@ describe("一覧の検索・絞り込み（テスト10）", () => {
     ...extra,
   });
   const rows = [
-    row("conduct", "実施する", ["verb", "noun"], "2026-10-01", { categories: ["TOEIC"], nextReview: new Date("2026-11-05") }),
+    row("conduct", "実施する", ["verb", "noun"], "2026-10-01", { deck: 2, nextReview: new Date("2026-11-05") }),
     row("achieve", "達成する", ["verb"], "2026-10-03", { mastery: "review", nextReview: new Date("2026-11-02") }),
     row("apple", "りんご", ["noun"], "2026-10-02"),
   ];
@@ -209,11 +209,11 @@ describe("一覧の検索・絞り込み（テスト10）", () => {
     expect(filterRows(rows, { ...EMPTY_QUERY, sort: "created_asc" }).map((r) => r.word)).toEqual(["conduct", "apple", "achieve"]);
     expect(filterRows(rows, { ...EMPTY_QUERY, sort: "next_review" }).map((r) => r.word)).toEqual(["achieve", "conduct", "apple"]);
   });
-  it("日本語からの逆引き・品詞・カテゴリ・習得状況", () => {
+  it("日本語からの逆引き・品詞・単語帳・習得状況", () => {
     expect(filterRows(rows, { ...EMPTY_QUERY, text: "達成" }).map((r) => r.word)).toEqual(["achieve"]);
     expect(filterRows(rows, { ...EMPTY_QUERY, text: "CON" }).map((r) => r.word)).toEqual(["conduct"]);
     expect(filterRows(rows, { ...EMPTY_QUERY, pos: "noun" }).map((r) => r.word).sort()).toEqual(["apple", "conduct"]);
-    expect(filterRows(rows, { ...EMPTY_QUERY, category: "TOEIC" }).map((r) => r.word)).toEqual(["conduct"]);
+    expect(filterRows(rows, { ...EMPTY_QUERY, deck: 2 }).map((r) => r.word)).toEqual(["conduct"]);
     expect(filterRows(rows, { ...EMPTY_QUERY, mastery: "review" }).map((r) => r.word)).toEqual(["achieve"]);
   });
 });

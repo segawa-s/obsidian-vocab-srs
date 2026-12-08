@@ -51,7 +51,10 @@ export interface WordData {
   pronunciation?: string;
   audio?: string;
   forms?: string[];
-  categories: string[];
+  /** 旧版のカテゴリ。読み込んだノートに残っていれば保持するだけで、表示や編集はしない */
+  categories?: string[];
+  /** 単語帳の番号（1始まり）。無ければ 1 */
+  deck?: number;
   note?: string;
   senses: Sense[];
   contexts: WordContext[];

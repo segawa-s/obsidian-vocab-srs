@@ -1,5 +1,6 @@
 const locale: { en: Record<string, string>; ja: Record<string, string> } = {
   en: {
+    deck: "Deck",
     metaSep: " · ",
     posSep: ", ",
     altSep: " / ",
@@ -18,6 +19,7 @@ const locale: { en: Record<string, string>; ja: Record<string, string> } = {
     listSep: ", ",
   },
   ja: {
+    deck: "単語帳",
     metaSep: " ・ ",
     posSep: "・",
     altSep: " ／ ",

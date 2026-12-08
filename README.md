@@ -17,6 +17,7 @@ Each word is a normal Markdown note in your vault. Vocab SRS looks up meanings, 
 - **FSRS reviews** — one flashcard per meaning, scheduled by [FSRS](https://github.com/open-spaced-repetition/ts-fsrs). Quiz with the word alone, or with a short example sentence where the word is highlighted.
 - **Low-stress scheduling** — a missed card comes back once, 10 minutes later, instead of looping; review dates are spread so they don't pile up on one day; a daily review limit carries the rest over to the next days and reduces new cards when you are behind.
 - **Optional AI** — with your own API key (Gemini, OpenAI, DeepSeek, Groq, OpenRouter, a local Ollama, or any OpenAI-compatible server) it can translate English definitions and write example sentences. Everything else works without any key.
+- **Decks** — keep words in separate decks and switch on the dashboard; a review shows only the cards of the selected deck. Deck names can be changed in the settings. *Decks 2 and later require Pro (paid, see below).*
 - **Works on desktop and mobile**, and syncs safely: review history is written to one file per device, so two devices never edit the same file.
 
 ## Installation
@@ -58,6 +59,16 @@ Words are stored in `Vocabulary/Words/` (one note per word). The folder can be c
 | Desired retention (FSRS) | 0.90 | Higher means more frequent reviews. |
 | AI provider and API key | none | Optional. See *Network use* below. |
 | Online suggestions (Datamuse) | on | Optional API key. |
+| Decks | 1, 2, 3 | Deck names. Deck 1 is free; decks 2 and later need Pro. |
+| Pro license key | none | Unlocks decks 2 and later. |
+
+## Free and Pro
+
+Everything in this plugin is free except **decks 2 and later**, which require a paid **Pro** license key. Without Pro you have one deck (deck 1) with no limit on the number of words or reviews.
+
+- The license key is checked **offline** on your device with a public key built into the plugin. Nothing is sent to any server, and no account is needed.
+- If Pro is no longer active, words in decks 2 and later are kept in your vault (they are ordinary notes) and become reviewable again when a valid key is entered.
+- Pro is not on sale yet; the purchase link will be added here and in the settings.
 
 ## Network use
 

@@ -14,7 +14,7 @@ export interface WordEdits {
   newSenses: SenseCandidate[];
   contextPatches: Map<string, Partial<Pick<WordContext, "sentence" | "translation" | "note" | "category">>>;
   deletedContexts: Set<string>;
-  categories?: string[];
+  deck?: number;
   note?: string;
   pronunciation?: string;
 }
@@ -46,7 +46,7 @@ export function applyEdits(d: WordData, e: WordEdits, at: string): WordData {
       return n;
     })
     .filter((c) => c.sentence.trim());
-  if (e.categories) next.categories = [...new Set(e.categories)];
+  if (e.deck !== undefined) next.deck = e.deck;
   if (e.note !== undefined) {
     if (e.note.trim()) next.note = e.note.trim();
     else delete next.note;

@@ -1,6 +1,6 @@
 // ホーム（ダッシュボード）。ビューとしても、Dashboard.md の ```vocab-dashboard ブロックとしても表示できる。
 
-import { ItemView, MarkdownRenderChild, WorkspaceLeaf, debounce } from "obsidian";
+import { ItemView, MarkdownRenderChild, Notice, WorkspaceLeaf, debounce, setIcon } from "obsidian";
 import type VocabPlugin from "../main";
 import { Mastery, buildQueue, masteryLabel, masteryOf } from "../core/srs";
 import { iconButton } from "./common";
@@ -22,6 +22,7 @@ class DashboardComponent extends MarkdownRenderChild {
     const rerender = debounce(() => this.render(), 300, true);
     this.registerEvent(this.plugin.index.on("changed", rerender));
     this.registerEvent(this.plugin.reviews.on("changed", rerender));
+    this.registerEvent(this.plugin.events.on("decks", rerender));
     this.render();
   }
 
@@ -30,6 +31,7 @@ class DashboardComponent extends MarkdownRenderChild {
     const el = this.el;
     el.empty();
     el.addClass("vocab-dashboard");
+    renderDeckSwitcher(p, el);
     const now = new Date();
     const q = buildQueue(p.cardRefs(), p.reviews.states(), now, p.settings.newPerDay, p.reviews.allLogs(), undefined, p.queueOptions(now));
 
@@ -70,7 +72,7 @@ class DashboardComponent extends MarkdownRenderChild {
     const box = el.createEl("section", { cls: "vocab-progress" });
     const head = box.createDiv({ cls: "vocab-progress-head" });
     head.createEl("h3", { text: t("home.progress") });
-    head.createSpan({ cls: "vocab-muted vocab-num", text: t("home.totals", { words: p.index.all().length, cards: p.cardRefs().length }) });
+    head.createSpan({ cls: "vocab-muted vocab-num", text: t("home.totals", { words: p.deckWordCount(p.activeDeck()), cards: p.cardRefs().length }) });
     const total = Object.values(counts).reduce((a, b) => a + b, 0);
     const bar = box.createDiv({ cls: "vocab-bar", attr: { role: "img", "aria-label": (Object.keys(counts) as Mastery[]).map((m) => t("home.barItem", { label: masteryLabel(m), n: counts[m] })).join(t("home.barSep")) } });
     (Object.keys(counts) as Mastery[]).forEach((m) => {
@@ -86,6 +88,29 @@ class DashboardComponent extends MarkdownRenderChild {
     });
     if (p.index.broken.size) box.createDiv({ cls: "vocab-dup is-same", text: t("home.broken", { n: p.index.broken.size }) });
     if (!p.index.ready) box.createDiv({ cls: "vocab-muted", text: t("home.loading") });
+  }
+}
+
+/** 単語帳の切り替え。2 以降は Pro が無いと鍵付きで表示する */
+function renderDeckSwitcher(p: VocabPlugin, el: HTMLElement): void {
+  const count = p.deckCount();
+  if (count < 2) return;
+  const active = p.activeDeck();
+  const nav = el.createDiv({ cls: "vocab-decks", attr: { role: "radiogroup", "aria-label": t("home.decksAria") } });
+  for (let n = 1; n <= count; n++) {
+    const usable = p.deckUsable(n);
+    const on = n === active;
+    const b = nav.createEl("button", {
+      cls: `vocab-deck${on ? " is-on" : ""}${usable ? "" : " is-locked"}`,
+      attr: { role: "radio", "aria-checked": String(on), title: usable ? "" : t("home.deckLockedTitle") },
+    });
+    if (!usable) setIcon(b.createSpan({ cls: "vocab-deck-lock" }), "lock");
+    b.createSpan({ cls: "vocab-deck-name", text: p.deckLabel(n) });
+    if (usable) b.createSpan({ cls: "vocab-deck-count vocab-num", text: String(p.deckWordCount(n)) });
+    b.addEventListener("click", () => {
+      if (usable) void p.setActiveDeck(n);
+      else new Notice(t("home.deckLocked"));
+    });
   }
 }
 

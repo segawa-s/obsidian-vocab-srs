@@ -1,5 +1,6 @@
 const locale: { en: Record<string, string>; ja: Record<string, string> } = {
   en: {
+    baseDeck: "Deck",
     ribbon: "Vocabulary dashboard",
     cmdAddWord: "Add word",
     cmdOpenHome: "Open dashboard",
@@ -24,12 +25,12 @@ const locale: { en: Record<string, string>; ja: Record<string, string> } = {
     baseWord: "Word",
     basePos: "Part of speech",
     baseMeanings: "Main meanings",
-    baseCategories: "Categories",
     baseCreated: "Added",
     baseTableView: "All words (table)",
     baseListView: "All words (list)",
   },
   ja: {
+    baseDeck: "単語帳",
     ribbon: "英単語ダッシュボード",
     cmdAddWord: "英単語を追加",
     cmdOpenHome: "ダッシュボードを開く",
@@ -54,7 +55,6 @@ const locale: { en: Record<string, string>; ja: Record<string, string> } = {
     baseWord: "英単語",
     basePos: "品詞",
     baseMeanings: "代表的な意味",
-    baseCategories: "カテゴリ",
     baseCreated: "登録日",
     baseTableView: "全単語（表）",
     baseListView: "全単語（リスト）",

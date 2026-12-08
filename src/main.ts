@@ -1,4 +1,4 @@
-import { MarkdownView, Notice, Plugin, TFile, WorkspaceLeaf, normalizePath, requestUrl } from "obsidian";
+import { Events, MarkdownView, Notice, Plugin, TFile, WorkspaceLeaf, normalizePath, requestUrl } from "obsidian";
 import { DATAMUSE_SECRET_ID, DEFAULT_SETTINGS, VocabSettings, VocabSettingTab, aiSecretId } from "./settings";
 import { AI_PRESETS, AiConfig, aiReady, presetOf } from "./core/ai";
 import { VocabIndex } from "./services/vocabIndex";
@@ -28,6 +28,8 @@ import { renderWordBlock } from "./ui/wordBlock";
 import { renderExampleSentence } from "./ui/common";
 import { DuplicateWordError } from "./errors";
 import { translateCandidates } from "./core/gemini";
+import { DEFAULT_DECK_NAMES, MAX_DECKS, deckName, deckOf, deckUsable, effectiveDeck } from "./core/decks";
+import { LicensePayload, verifyLicense } from "./core/license";
 
 export default class VocabPlugin extends Plugin {
   settings!: VocabSettings;
@@ -40,6 +42,10 @@ export default class VocabPlugin extends Plugin {
   draft: AddWordPrefill | null = null;
   private wordlistCache: Wordlist | null = null;
   private cefrCache: CefrIndex | null = null;
+  /** 有効な Pro ライセンスがあるか（起動時とキー入力時に確認） */
+  license: LicensePayload | null = null;
+  /** 単語帳の切り替え・名前変更・Pro の状態変化を画面に知らせる（"decks"） */
+  readonly events = new Events();
 
   http: HttpFn = async (req) => {
     const r = await requestUrl({ url: req.url, method: req.method ?? "GET", headers: req.headers, body: req.body, throw: false });
@@ -48,6 +54,7 @@ export default class VocabPlugin extends Plugin {
 
   async onload(): Promise<void> {
     await this.loadSettings();
+    await this.refreshLicense();
     this.deviceId = this.loadDeviceId();
     const folder = () => this.settings.folder;
     this.index = new VocabIndex(this.app, folder);
@@ -152,13 +159,17 @@ export default class VocabPlugin extends Plugin {
   async loadSettings(): Promise<void> {
     const saved = ((await this.loadData()) ?? {}) as Record<string, unknown>;
     // 0.1.0 の「AI翻訳オン/オフ」は廃止（キーの有無で決まる）
-    let migrated = "useAI" in saved;
+    let migrated = "useAI" in saved || "categories" in saved;
     delete saved.useAI;
+    // カテゴリ（TOEIC など）は廃止し、単語帳に置き換えた
+    delete saved.categories;
     this.settings = Object.assign({}, DEFAULT_SETTINGS, saved);
     setLanguage(this.settings.uiLanguage);
     this.settings.aiConfigs = { ...(this.settings.aiConfigs ?? {}) };
     this.settings.aiKeyFallback = { ...(this.settings.aiKeyFallback ?? {}) };
     this.settings.aiKeyHint = { ...(this.settings.aiKeyHint ?? {}) };
+    const names = Array.isArray(this.settings.deckNames) ? this.settings.deckNames.map((x) => String(x ?? "")) : [];
+    this.settings.deckNames = names.length ? names.slice(0, MAX_DECKS) : [...DEFAULT_DECK_NAMES];
     // Gemini 専用だった頃の設定を、プロバイダー別の設定へ移す
     const r = this.settings as unknown as Record<string, unknown>;
     if (typeof saved.geminiModel === "string") {
@@ -324,10 +335,9 @@ export default class VocabPlugin extends Plugin {
     return data;
   }
 
-  async addContext(path: string, ctx: Omit<WordContext, "id" | "registered_at">, categories: string[] = []): Promise<WordData> {
+  async addContext(path: string, ctx: Omit<WordContext, "id" | "registered_at">): Promise<WordData> {
     const data = await this.repo.update(path, (d) => {
       if (ctx.sentence.trim()) d.contexts.push(makeContext(ctx));
-      for (const c of categories) if (!d.categories.includes(c)) d.categories.push(c);
       return d;
     });
     await this.reloadPath(path);
@@ -375,9 +385,67 @@ export default class VocabPlugin extends Plugin {
     if (f instanceof TFile) await this.index.load(f);
   }
 
-  cardRefs(): CardRef[] {
+  // ---- 単語帳と Pro ----
+
+  get isPro(): boolean {
+    return !!this.license;
+  }
+
+  async refreshLicense(): Promise<boolean> {
+    this.license = this.settings.licenseKey.trim() ? await verifyLicense(this.settings.licenseKey) : null;
+    return this.isPro;
+  }
+
+  deckCount(): number {
+    return Math.max(1, this.settings.deckNames.length);
+  }
+
+  deckLabel(n: number): string {
+    return deckName(this.settings.deckNames, n);
+  }
+
+  deckUsable(n: number): boolean {
+    return n <= this.deckCount() && deckUsable(n, this.isPro);
+  }
+
+  /** いま選んでいる単語帳（使えない番号なら 1） */
+  activeDeck(): number {
+    return effectiveDeck(this.settings.activeDeck, this.deckCount(), this.isPro);
+  }
+
+  async setActiveDeck(n: number): Promise<void> {
+    if (!this.deckUsable(n) || n === this.settings.activeDeck) return;
+    this.settings.activeDeck = n;
+    await this.saveSettings();
+    this.notifyDecks();
+  }
+
+  notifyDecks(): void {
+    this.events.trigger("decks");
+  }
+
+  /** 単語帳の選択欄を出すか（Pro、または 1 以外に単語がある） */
+  decksVisible(): boolean {
+    return this.isPro || this.index.all().some((w) => deckOf(w.data) !== 1);
+  }
+
+  /** 単語を入れられる単語帳（current は使えなくても残す＝移動前の場所を表示するため） */
+  deckChoices(current?: number): { n: number; label: string }[] {
+    const out: { n: number; label: string }[] = [];
+    for (let n = 1; n <= this.deckCount(); n++) if (this.deckUsable(n) || n === current) out.push({ n, label: this.deckLabel(n) });
+    if (current && current > this.deckCount()) out.push({ n: current, label: this.deckLabel(current) });
+    return out;
+  }
+
+  deckWordCount(n: number): number {
+    return this.index.all().filter((w) => deckOf(w.data) === n).length;
+  }
+
+  /** 復習カード。deck を省略すると選択中の単語帳、null ならすべて */
+  cardRefs(deck: number | null = this.activeDeck()): CardRef[] {
     const out: CardRef[] = [];
     for (const w of this.index.all()) {
+      if (deck !== null && deckOf(w.data) !== deck) continue;
       for (const s of w.data.senses) {
         if (s.suspended || !s.meaning_ja.trim()) continue;
         out.push({ cardId: s.card_id, word: w.data.normalized_word, senseId: s.id, path: w.path });
@@ -425,7 +493,7 @@ export default class VocabPlugin extends Plugin {
         pos: [...new Set(data.senses.map((s) => s.pos))],
         meaning: reps.filter((m) => m).join("；"),
         allMeanings: data.senses.map((s) => s.meaning_ja + " " + (s.user_note ?? "")).join(" "),
-        categories: data.categories,
+        deck: deckOf(data),
         createdAt: data.created_at,
         mastery: wordMastery(st.map((x) => masteryOf(x))),
         nextReview: dues.length ? new Date(Math.min(...dues)) : null,
@@ -478,7 +546,7 @@ export default class VocabPlugin extends Plugin {
   }
 
   missingExampleCount(): number {
-    return this.exampleJobs(this.cardRefs()).length;
+    return this.exampleJobs(this.cardRefs(null)).length;
   }
 
   /** 全カードの未作成の例文を作る（設定画面から実行） */
@@ -496,7 +564,7 @@ export default class VocabPlugin extends Plugin {
     const n = new Notice(t("main.generating", { made: 0, total }), 0);
     let made = 0;
     try {
-      const jobs = this.exampleJobs(this.cardRefs());
+      const jobs = this.exampleJobs(this.cardRefs(null));
       for (let i = 0; i < jobs.length; i += EXAMPLE_BATCH) {
         made += await this.examples.generate(this.http, ai, jobs.slice(i, i + EXAMPLE_BATCH));
         n.setMessage(t("main.generating", { made, total }));
@@ -578,8 +646,8 @@ properties:
     displayName: ${t("main.basePos")}
   note.meanings:
     displayName: ${t("main.baseMeanings")}
-  note.categories:
-    displayName: ${t("main.baseCategories")}
+  note.deck:
+    displayName: ${t("main.baseDeck")}
   note.created_at:
     displayName: ${t("main.baseCreated")}
 views:
@@ -589,7 +657,7 @@ views:
       - note.word
       - note.pos
       - note.meanings
-      - note.categories
+      - note.deck
       - note.created_at
     sort:
       - property: note.created_at

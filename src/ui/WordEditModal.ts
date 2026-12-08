@@ -7,7 +7,8 @@ import { POS_OPTIONS, diffRefetch, posLabel } from "../core/senses";
 import { WordEdits, applyEdits, emptyEdits } from "../core/edits";
 import { MASTERY_LABEL, masteryOf } from "../core/srs";
 import { nowIso } from "../core/ids";
-import { ConfirmModal, fmtDate, iconButton, sourceBadge } from "./common";
+import { ConfirmModal, deckPicker, fmtDate, iconButton, sourceBadge } from "./common";
+import { deckOf } from "../core/decks";
 import { lookupWord } from "../services/lookup";
 import { SenseEditor, toEditable } from "./SenseEditor";
 import { t } from "../i18n";
@@ -49,18 +50,9 @@ export class WordEditModal extends Modal {
     const basic = el.createDiv({ cls: "vocab-form" });
     this.input(basic, t("edit.pronunciation"), d.pronunciation, (v) => (this.edits.pronunciation = v));
     this.input(basic, t("edit.wordNote"), d.note, (v) => (this.edits.note = v), true);
-    const cats = [...new Set([...this.plugin.settings.categories, ...d.categories])];
-    const current = new Set(this.edits.categories ?? d.categories);
-    const catBox = basic.createDiv({ cls: "vocab-cats" });
-    catBox.createSpan({ cls: "vocab-muted", text: t("edit.categoriesLabel") });
-    for (const c of cats) {
-      const chip = catBox.createEl("button", { cls: `vocab-chip${current.has(c) ? " is-on" : ""}`, text: c });
-      chip.addEventListener("click", () => {
-        if (current.has(c)) current.delete(c);
-        else current.add(c);
-        this.edits.categories = [...current];
-        chip.toggleClass("is-on", current.has(c));
-      });
+    if (this.plugin.decksVisible()) {
+      const cur = deckOf(d);
+      deckPicker(basic, this.plugin.deckChoices(cur), this.edits.deck ?? cur, (n) => (this.edits.deck = n));
     }
 
     el.createEl("h4", { text: t("edit.senses") });
@@ -78,7 +70,7 @@ export class WordEditModal extends Modal {
     for (const c of d.contexts) {
       const box = el.createDiv({ cls: "vocab-edit-sense" });
       const patch = () => this.edits.contextPatches.get(c.id) ?? {};
-      const set = (k: "sentence" | "translation" | "note" | "category", v: string) => this.edits.contextPatches.set(c.id, { ...patch(), [k]: v });
+      const set = (k: "sentence" | "translation" | "note", v: string) => this.edits.contextPatches.set(c.id, { ...patch(), [k]: v });
       const g = box.createDiv({ cls: "vocab-form" });
       this.input(g, t("edit.sentence"), c.sentence, (v) => set("sentence", v), true);
       this.input(g, t("edit.translation"), c.translation, (v) => set("translation", v));

@@ -78,6 +78,11 @@ export class SuggestInput {
     this.inputEl.value = v;
   }
 
+  /** 入力欄からフォーカスを外す（スマホではキーボードが閉じる） */
+  blur(): void {
+    this.inputEl.blur();
+  }
+
   focus(): void {
     window.setTimeout(() => this.inputEl.focus(), 50);
   }

@@ -5,7 +5,8 @@ import type VocabPlugin from "../main";
 import { DuplicateWordError } from "../errors";
 import { SuggestInput } from "./SuggestInput";
 import { EditableCandidate, SenseEditor, toEditable } from "./SenseEditor";
-import { ConfirmModal, fmtDate, iconButton, playAudio, renderWordSummary } from "./common";
+import { ConfirmModal, deckPicker, fmtDate, iconButton, playAudio, renderWordSummary } from "./common";
+import { deckOf } from "../core/decks";
 import { isValidWordInput, normalizeWord } from "../core/normalize";
 import { findRelated } from "../core/inflect";
 import { diffRefetch, findDuplicateSenses } from "../core/senses";
@@ -19,7 +20,7 @@ export interface AddWordPrefill {
   contextSentence?: string;
   contextTranslation?: string;
   contextNote?: string;
-  categories?: string[];
+  deck?: number;
   rows?: EditableCandidate[];
 }
 
@@ -33,7 +34,8 @@ export class AddWordModal extends Modal {
   private word = "";
   private editor: SenseEditor | null = null;
   private ctx: ContextDraft = { sentence: "" };
-  private categories: string[] = [];
+  /** 新しい単語を入れる単語帳（初期値は選択中の単語帳） */
+  private deck = 1;
   private lookup: LookupResult | null = null;
   private saved = false;
   private busy = false;
@@ -62,10 +64,11 @@ export class AddWordModal extends Modal {
     this.bodyEl = this.contentEl.createDiv({ cls: "vocab-add-body" });
     this.footerEl = this.contentEl.createDiv({ cls: "vocab-actions vocab-sticky" });
 
+    this.deck = this.plugin.activeDeck();
     const p = this.prefill;
     if (p) {
       this.ctx = { sentence: p.contextSentence ?? "", translation: p.contextTranslation, note: p.contextNote };
-      this.categories = p.categories ?? [];
+      if (p.deck && this.plugin.deckUsable(p.deck)) this.deck = p.deck;
     }
     if (p?.word) {
       this.suggest.value = p.word;
@@ -83,7 +86,7 @@ export class AddWordModal extends Modal {
         contextSentence: this.ctx.sentence,
         contextTranslation: this.ctx.translation,
         contextNote: this.ctx.note,
-        categories: this.categories,
+        deck: this.deck,
         rows: this.editor?.rows,
       };
     }
@@ -114,7 +117,7 @@ export class AddWordModal extends Modal {
         this.plugin.draft = null;
         this.prefill = d;
         this.ctx = { sentence: d.contextSentence ?? "", translation: d.contextTranslation, note: d.contextNote };
-        this.categories = d.categories ?? [];
+        if (d.deck && this.plugin.deckUsable(d.deck)) this.deck = d.deck;
         this.suggest.value = d.word!;
         this.select(d.word!, d.rows);
       });
@@ -131,6 +134,9 @@ export class AddWordModal extends Modal {
     }
     this.word = word;
     this.loadSeq++;
+    // 単語を確定したら入力欄から離れる。スマホでキーボードが下の内容を隠したままにならないように
+    this.suggest.close();
+    this.suggest.blur();
     const existing = this.plugin.index.get(word);
     if (existing.length) this.renderExisting(existing);
     else void this.renderNew(word, restoredRows);
@@ -170,7 +176,7 @@ export class AddWordModal extends Modal {
       });
     }
     const meta = box.createDiv({ cls: "vocab-meta" });
-    meta.setText([d.pronunciation, t("add.savedOn", { date: fmtDate(d.created_at) }), d.categories.length ? t("add.categoriesMeta", { list: d.categories.join(", ") }) : ""].filter((x) => x).join(t("common.metaSep")));
+    meta.setText([d.pronunciation, t("add.savedOn", { date: fmtDate(d.created_at) }), this.plugin.decksVisible() ? t("add.deckMeta", { name: this.plugin.deckLabel(deckOf(d)) }) : ""].filter((x) => x).join(t("common.metaSep")));
     box.createDiv({ cls: "vocab-pos", text: t("add.savedMeanings") });
     renderWordSummary(box, d, { maxPerPos: 3 });
     if (d.note) box.createDiv({ cls: "vocab-muted", text: t("add.noteMeta", { note: d.note }) });
@@ -249,7 +255,7 @@ export class AddWordModal extends Modal {
     }
     await this.guard(async () => {
       if (sel.length) await this.plugin.addSenses(entry.path, sel.map(stripEditable));
-      if (this.ctx.sentence.trim() || this.categories.length) await this.plugin.addContext(entry.path, this.ctx, this.categories);
+      if (this.ctx.sentence.trim()) await this.plugin.addContext(entry.path, this.ctx);
       new Notice(t("add.addedSenses", { word: entry.data.word, n: sel.length }));
       this.finish(entry.path);
     });
@@ -267,7 +273,7 @@ export class AddWordModal extends Modal {
         return;
       }
       await this.guard(async () => {
-        await this.plugin.addContext(entry.path, this.ctx, this.categories);
+        await this.plugin.addContext(entry.path, this.ctx);
         new Notice(t("add.contextAdded"));
         this.finish(entry.path);
       });
@@ -288,7 +294,7 @@ export class AddWordModal extends Modal {
     const edHost = this.bodyEl.createDiv();
     this.editor = new SenseEditor(edHost, restoredRows ?? [], { perPos: this.plugin.settings.defaultCheckedPerPos, emptyText: t("add.fetchingNew") });
     this.renderEditorTools(this.bodyEl);
-    this.renderCategoryPicker(this.bodyEl);
+    this.renderDeckPicker(this.bodyEl);
     this.renderContextForm(this.bodyEl, true);
     this.renderSaveBar(async () => this.saveNew());
 
@@ -340,7 +346,7 @@ export class AddWordModal extends Modal {
           word: this.word,
           pronunciation: this.lookup?.pronunciation,
           audio: this.lookup?.audio,
-          categories: this.categories,
+          deck: this.deck,
           senses: sel.map(stripEditable),
           context: this.ctx,
           apiFetched: !!this.lookup?.dictionaryFound,
@@ -366,19 +372,11 @@ export class AddWordModal extends Modal {
     return tools;
   }
 
-  private renderCategoryPicker(parent: HTMLElement): void {
-    const cats = [...new Set([...this.plugin.settings.categories, ...this.categories])];
-    if (!cats.length) return;
-    const box = parent.createDiv({ cls: "vocab-cats" });
-    box.createSpan({ cls: "vocab-muted", text: t("add.categoriesLabel") });
-    for (const c of cats) {
-      const chip = box.createEl("button", { cls: `vocab-chip${this.categories.includes(c) ? " is-on" : ""}`, text: c });
-      chip.addEventListener("click", () => {
-        if (this.categories.includes(c)) this.categories = this.categories.filter((x) => x !== c);
-        else this.categories.push(c);
-        chip.toggleClass("is-on", this.categories.includes(c));
-      });
-    }
+  /** 保存先の単語帳。選べる単語帳が 2 つ以上あるときだけ出す */
+  private renderDeckPicker(parent: HTMLElement): void {
+    const choices = this.plugin.deckChoices();
+    if (choices.length < 2) return;
+    deckPicker(parent, choices, this.deck, (n) => (this.deck = n));
   }
 
   private renderContextForm(parent: HTMLElement, collapsible: boolean): void {
@@ -398,7 +396,6 @@ export class AddWordModal extends Modal {
     ta(t("add.contextSentence"), "sentence", "They conducted an experiment.");
     ta(t("add.contextTranslation"), "translation", "彼らは実験を行った。");
     ta(t("add.contextNote"), "note", t("add.contextNotePlaceholder"));
-    if (!collapsible) this.renderCategoryPicker(grid);
   }
 
   private renderSaveBar(onSave: () => Promise<void>): void {

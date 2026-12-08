@@ -20,7 +20,7 @@ export class ListView extends ItemView {
   private searchEl!: HTMLInputElement;
   private countEl!: HTMLElement;
   private bodyEl!: HTMLElement;
-  private filterEls: { pos: HTMLSelectElement; category: HTMLSelectElement } | null = null;
+  private filterEls: { pos: HTMLSelectElement; deck: HTMLSelectElement } | null = null;
   private observer: IntersectionObserver | null = null;
   private narrow = false;
 
@@ -66,7 +66,7 @@ export class ListView extends ItemView {
 
     const row2 = head.createDiv({ cls: "vocab-list-row vocab-filters" });
     const pos = this.select(row2, [["", t("list.posAll")]], (v) => (this.query.pos = v));
-    const category = this.select(row2, [["", t("list.categoryAll")]], (v) => (this.query.category = v));
+    const deck = this.select(row2, [["", t("list.deckAll")]], (v) => (this.query.deck = Number(v) || 0));
     this.select(
       row2,
       [["", t("list.masteryAll")], ...(Object.keys(MASTERY_LABEL) as Mastery[]).map((m) => [m, MASTERY_LABEL[m]] as [string, string])],
@@ -91,7 +91,7 @@ export class ListView extends ItemView {
       ],
       (v) => (this.layout = v as typeof this.layout),
     );
-    this.filterEls = { pos, category };
+    this.filterEls = { pos, deck };
     this.countEl = head.createDiv({ cls: "vocab-meta" });
     this.bodyEl = el.createDiv({ cls: "vocab-list-body" });
 
@@ -108,6 +108,7 @@ export class ListView extends ItemView {
     const onChange = debounce(() => this.refresh(false), 300, true);
     this.registerEvent(this.plugin.index.on("changed", onChange));
     this.registerEvent(this.plugin.reviews.on("changed", onChange));
+    this.registerEvent(this.plugin.events.on("decks", () => this.refresh(false)));
     this.narrow = this.contentEl.clientWidth < 640;
     this.refresh(true);
   }
@@ -136,7 +137,17 @@ export class ListView extends ItemView {
       sel.value = values.includes(cur) ? cur : "";
     };
     fill(this.filterEls.pos, [...new Set(rows.flatMap((r) => r.pos))].sort(), posShort, t("list.posAll"));
-    fill(this.filterEls.category, [...new Set([...this.plugin.settings.categories, ...rows.flatMap((r) => r.categories)])], (v) => v, t("list.categoryAll"));
+    // 単語帳の絞り込みは、Pro か 1 以外に単語があるときだけ出す
+    const decks = this.decksShown();
+    this.filterEls.deck.toggle(decks);
+    if (!decks) this.query.deck = 0;
+    const deckNums = Array.from({ length: Math.max(this.plugin.deckCount(), ...rows.map((r) => r.deck)) }, (_, i) => String(i + 1));
+    fill(this.filterEls.deck, deckNums, (v) => this.plugin.deckLabel(Number(v)), t("list.deckAll"));
+    this.query.deck = Number(this.filterEls.deck.value) || 0;
+  }
+
+  private decksShown(): boolean {
+    return this.plugin.decksVisible();
   }
 
   private refresh(resetPaging: boolean): void {
@@ -195,14 +206,16 @@ export class ListView extends ItemView {
   private renderTable(rows: WordRow[]): void {
     const table = this.bodyEl.createEl("table", { cls: "vocab-table" });
     const tr = table.createEl("thead").createEl("tr");
-    for (const h of [t("list.colWord"), t("list.colPos"), t("list.colMeaning"), t("list.colCategories"), t("list.colAdded"), t("list.colMastery"), t("list.colNextReview")]) tr.createEl("th", { text: h });
+    const decks = this.decksShown();
+    const heads = [t("list.colWord"), t("list.colPos"), t("list.colMeaning"), ...(decks ? [t("list.colDeck")] : []), t("list.colAdded"), t("list.colMastery"), t("list.colNextReview")];
+    for (const h of heads) tr.createEl("th", { text: h });
     const tb = table.createEl("tbody");
     for (const r of rows) {
       const row = tb.createEl("tr", { cls: "vocab-row" });
       row.createEl("td", { cls: "vocab-row-word", text: r.word });
       row.createEl("td", { text: r.pos.map(posShort).join(t("common.posSep")) });
       row.createEl("td", { text: r.meaning });
-      row.createEl("td", { text: r.categories.join(", ") });
+      if (decks) row.createEl("td", { text: this.plugin.deckLabel(r.deck) });
       row.createEl("td", { text: fmtDate(r.createdAt) });
       row.createEl("td").createSpan({ cls: `vocab-badge is-${r.mastery}`, text: MASTERY_LABEL[r.mastery] });
       row.createEl("td", { text: r.nextReview ? fmtDate(r.nextReview.toISOString()) : "—" });
@@ -211,6 +224,7 @@ export class ListView extends ItemView {
   }
 
   private renderList(rows: WordRow[]): void {
+    const decks = this.decksShown();
     const list = this.bodyEl.createDiv({ cls: "vocab-cards" });
     for (const r of rows) {
       const item = list.createDiv({ cls: "vocab-list-item" });
@@ -219,7 +233,7 @@ export class ListView extends ItemView {
       top.createSpan({ cls: "vocab-muted", text: ` ${r.pos.map(posShort).join(t("common.posSep"))}` });
       top.createSpan({ cls: `vocab-badge is-${r.mastery}`, text: MASTERY_LABEL[r.mastery] });
       item.createDiv({ cls: "vocab-list-meaning", text: r.meaning });
-      const meta = [r.categories.join(", "), t("list.metaAdded", { date: fmtDate(r.createdAt) }), r.nextReview ? t("list.metaNext", { date: fmtDate(r.nextReview.toISOString()) }) : ""].filter((x) => x).join(t("common.metaSep"));
+      const meta = [decks ? this.plugin.deckLabel(r.deck) : "", t("list.metaAdded", { date: fmtDate(r.createdAt) }), r.nextReview ? t("list.metaNext", { date: fmtDate(r.nextReview.toISOString()) }) : ""].filter((x) => x).join(t("common.metaSep"));
       item.createDiv({ cls: "vocab-meta", text: meta });
       item.addEventListener("click", () => this.openRow(r));
     }

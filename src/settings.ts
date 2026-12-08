@@ -2,6 +2,8 @@ import { App, Notice, PluginSettingTab, Setting } from "obsidian";
 import type VocabPlugin from "./main";
 import { AI_PRESETS, presetOf } from "./core/ai";
 import { LANGUAGES, Lang, setLanguage, t } from "./i18n";
+import { DEFAULT_DECK_NAMES, MAX_DECKS } from "./core/decks";
+import { PRO_URL } from "./core/license";
 
 export interface VocabSettings {
   /** UI の表示言語 */
@@ -16,7 +18,12 @@ export interface VocabSettings {
   /** 1回のAI翻訳で訳す英語定義の上限（無料枠の消費を抑える） */
   maxTranslate: number;
   onlineSuggest: boolean;
-  categories: string[];
+  /** 単語帳の名前。長さが単語帳の数 */
+  deckNames: string[];
+  /** 選択中の単語帳（1始まり） */
+  activeDeck: number;
+  /** Pro ライセンスキー */
+  licenseKey: string;
   newPerDay: number;
   /** 1日に復習するカード（新規以外）の上限。超えた分は翌日以降に回し、その日は新規も減らす。0 で無制限 */
   reviewLimit: number;
@@ -44,7 +51,9 @@ export const DEFAULT_SETTINGS: VocabSettings = {
   aiConfigs: {},
   maxTranslate: 12,
   onlineSuggest: true,
-  categories: ["TOEIC", "TOEFL", "Academic", "Daily"],
+  deckNames: [...DEFAULT_DECK_NAMES],
+  activeDeck: 1,
+  licenseKey: "",
   newPerDay: 20,
   reviewLimit: 100,
   desiredRetention: 0.9,
@@ -71,6 +80,81 @@ export class VocabSettingTab extends PluginSettingTab {
     private plugin: VocabPlugin,
   ) {
     super(app, plugin);
+  }
+
+  /** 単語帳の名前（変更可）と、2 以降を使うための Pro ライセンス */
+  private renderDecks(containerEl: HTMLElement): void {
+    const p = this.plugin;
+    new Setting(containerEl).setName(t("settings.headingDecks")).setDesc(t("settings.decksDesc")).setHeading();
+    p.settings.deckNames.forEach((name, i) => {
+      const n = i + 1;
+      const usable = p.deckUsable(n);
+      const row = new Setting(containerEl)
+        .setName(t("settings.deckN", { n }))
+        .setDesc(usable ? t("settings.deckWords", { n: p.deckWordCount(n) }) : t("settings.deckLocked"))
+        .addText((text) => {
+          text.setPlaceholder(String(n)).setValue(name);
+          text.inputEl.maxLength = 40;
+          text.onChange(async (v) => {
+            p.settings.deckNames[i] = v.trim();
+            await p.saveSettings();
+            p.notifyDecks();
+          });
+        });
+      if (!usable) row.settingEl.addClass("vocab-deck-locked");
+    });
+    if (p.isPro && p.settings.deckNames.length < MAX_DECKS) {
+      new Setting(containerEl).addButton((b) =>
+        b.setButtonText(t("settings.deckAdd")).onClick(async () => {
+          p.settings.deckNames.push(String(p.settings.deckNames.length + 1));
+          await p.saveSettings();
+          this.display();
+        }),
+      );
+    }
+    const last = p.settings.deckNames.length;
+    if (last > DEFAULT_DECK_NAMES.length && p.deckWordCount(last) === 0) {
+      new Setting(containerEl).addButton((b) =>
+        b.setButtonText(t("settings.deckRemove", { name: p.deckLabel(last) })).onClick(async () => {
+          p.settings.deckNames.pop();
+          if (p.settings.activeDeck >= last) p.settings.activeDeck = 1;
+          await p.saveSettings();
+          p.notifyDecks();
+          this.display();
+        }),
+      );
+    }
+
+    const lic = new Setting(containerEl).setName(t("settings.license"));
+    const status = () => {
+      lic.descEl.empty();
+      if (p.license) lic.descEl.setText(t("settings.licenseActive", { id: p.license.id }));
+      else if (PRO_URL) {
+        lic.descEl.appendText(t("settings.licenseDesc") + " ");
+        lic.descEl.createEl("a", { text: t("settings.licenseGet"), href: PRO_URL });
+      } else lic.descEl.setText(t("settings.licenseSoon"));
+    };
+    status();
+    lic.addText((text) => {
+      text.setPlaceholder("VSRS1.…").setValue(p.settings.licenseKey);
+      text.inputEl.spellcheck = false;
+      text.inputEl.addClass("vocab-license-input");
+      text.onChange(async (v) => {
+        p.settings.licenseKey = v.trim();
+        await p.saveSettings();
+        const was = p.isPro;
+        const ok = await p.refreshLicense();
+        if (v.trim() && !ok) {
+          lic.descEl.setText(t("settings.licenseInvalid"));
+          lic.descEl.addClass("mod-warning");
+        } else lic.descEl.removeClass("mod-warning");
+        if (ok !== was) {
+          if (ok) new Notice(t("settings.licenseThanks"));
+          p.notifyDecks();
+          this.display();
+        } else if (ok || !v.trim()) status();
+      });
+    });
   }
 
   display(): void {
@@ -267,16 +351,9 @@ export class VocabSettingTab extends PluginSettingTab {
       });
     });
 
+    this.renderDecks(containerEl);
+
     new Setting(containerEl).setName(t("settings.headingStudy")).setHeading();
-    new Setting(containerEl).setName(t("settings.categories")).setDesc(t("settings.categoriesDesc")).addText((text) =>
-      text.setValue(p.settings.categories.join(", ")).onChange(async (v) => {
-        p.settings.categories = v
-          .split(/[,，]/)
-          .map((s) => s.trim())
-          .filter((s) => s);
-        await p.saveSettings();
-      }),
-    );
     new Setting(containerEl).setName(t("settings.newPerDay")).addText((text) => {
       text.inputEl.type = "number";
       text.setValue(String(p.settings.newPerDay)).onChange(async (v) => {

@@ -1,5 +1,6 @@
 const locale: { en: Record<string, string>; ja: Record<string, string> } = {
   en: {
+    deck: "Deck: {name}",
     parseError: "Couldn't read the word data: {error}. Restore it from file history (File recovery) or fix the JSON. The plugin won't modify this note.",
     added: "Added: {date}",
     note: "Note: {note}",
@@ -15,6 +16,7 @@ const locale: { en: Record<string, string>; ja: Record<string, string> } = {
     noneYetNoAi: "None yet (enable AI in settings to create them)",
   },
   ja: {
+    deck: "単語帳: {name}",
     parseError: "単語データを読み込めません: {error}。ファイル履歴（ファイルリカバリー）から復元するか、JSONを修正してください。プラグインはこのノートを書き換えません。",
     added: "登録日: {date}",
     note: "メモ: {note}",

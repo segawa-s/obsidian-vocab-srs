@@ -1,5 +1,6 @@
 const locale: { en: Record<string, string>; ja: Record<string, string> } = {
   en: {
+    deckMeta: "Deck: {name}",
     title: "Add word",
     lookUp: "Look up",
     idleHint: "Start typing to see suggestions. Words you have already saved are marked \"Saved\".",
@@ -11,7 +12,6 @@ const locale: { en: Record<string, string>; ja: Record<string, string> } = {
     alreadySaved: " is already saved",
     duplicateNotes: "There are {n} notes for this word (possibly duplicated by a sync conflict): {paths}",
     savedOn: "Added: {date}",
-    categoriesMeta: "Categories: {list}",
     savedMeanings: "Saved meanings",
     noteMeta: "Note: {note}",
     openNote: "Open note",
@@ -45,7 +45,6 @@ const locale: { en: Record<string, string>; ja: Record<string, string> } = {
     created: "Saved {word} ({n} meanings)",
     dupBeforeSave: "This word was just saved elsewhere. Switching to adding to the existing note",
     addManual: "Add meaning manually",
-    categoriesLabel: "Categories: ",
     contextSummary: "Save the sentence/context where you found it (optional)",
     contextSentence: "Original sentence",
     contextTranslation: "Japanese translation",
@@ -56,6 +55,7 @@ const locale: { en: Record<string, string>; ja: Record<string, string> } = {
     saveFailed: "Couldn't save: {error} (your input is kept)",
   },
   ja: {
+    deckMeta: "単語帳: {name}",
     title: "英単語を追加",
     lookUp: "調べる",
     idleHint: "単語の一部を入力すると候補が表示されます。登録済みの単語には「登録済み」と表示されます。",
@@ -67,7 +67,6 @@ const locale: { en: Record<string, string>; ja: Record<string, string> } = {
     alreadySaved: " はすでに登録されています",
     duplicateNotes: "同じ単語のノートが{n}件あります（同期の競合などで複製された可能性）: {paths}",
     savedOn: "登録日: {date}",
-    categoriesMeta: "カテゴリ: {list}",
     savedMeanings: "登録済みの意味",
     noteMeta: "メモ: {note}",
     openNote: "ノートを開く",
@@ -101,7 +100,6 @@ const locale: { en: Record<string, string>; ja: Record<string, string> } = {
     created: "{word} を登録しました（{n}件の意味）",
     dupBeforeSave: "保存直前に同じ単語の登録が見つかりました。既存ノートへの追記に切り替えます",
     addManual: "意味を手動で追加",
-    categoriesLabel: "カテゴリ: ",
     contextSummary: "見つけた英文・文脈を保存（任意）",
     contextSentence: "元の英文",
     contextTranslation: "日本語訳",

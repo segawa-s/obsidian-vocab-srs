@@ -9,7 +9,7 @@ export interface WordRow {
   pos: string[];
   meaning: string;
   allMeanings: string;
-  categories: string[];
+  deck: number;
   createdAt: string;
   mastery: Mastery;
   nextReview: Date | null;
@@ -21,12 +21,13 @@ export type SortKey = "created_desc" | "created_asc" | "alpha" | "next_review";
 export interface ListQuery {
   text: string;
   pos: string;
-  category: string;
+  /** 0 = すべての単語帳 */
+  deck: number;
   mastery: string;
   sort: SortKey;
 }
 
-export const EMPTY_QUERY: ListQuery = { text: "", pos: "", category: "", mastery: "", sort: "created_desc" };
+export const EMPTY_QUERY: ListQuery = { text: "", pos: "", deck: 0, mastery: "", sort: "created_desc" };
 
 /** 英単語の部分一致、または日本語訳からの逆引き */
 export function matchesText(row: WordRow, text: string): boolean {
@@ -38,7 +39,7 @@ export function matchesText(row: WordRow, text: string): boolean {
 export function filterRows(rows: WordRow[], q: ListQuery): WordRow[] {
   const t = q.text.normalize("NFKC").trim().toLowerCase();
   const res = rows.filter(
-    (r) => matchesText(r, t) && (!q.pos || r.pos.includes(q.pos)) && (!q.category || r.categories.includes(q.category)) && (!q.mastery || r.mastery === q.mastery),
+    (r) => matchesText(r, t) && (!q.pos || r.pos.includes(q.pos)) && (!q.deck || r.deck === q.deck) && (!q.mastery || r.mastery === q.mastery),
   );
   const cmp: Record<SortKey, (a: WordRow, b: WordRow) => number> = {
     created_desc: (a, b) => b.createdAt.localeCompare(a.createdAt),

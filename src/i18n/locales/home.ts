@@ -1,6 +1,9 @@
 // ダッシュボード（src/ui/HomeView.ts）
 const locale: { en: Record<string, string>; ja: Record<string, string> } = {
   en: {
+    decksAria: "Deck",
+    deckLocked: "Decks 2 and later are a Pro feature. Enter a license key in Settings → Vocab SRS → Decks.",
+    deckLockedTitle: "Pro feature",
     title: "Vocabulary dashboard",
     todayBefore: "Today: ",
     todayAfter: " cards",
@@ -25,6 +28,9 @@ const locale: { en: Record<string, string>; ja: Record<string, string> } = {
     loading: "Loading…",
   },
   ja: {
+    decksAria: "単語帳",
+    deckLocked: "単語帳 2 以降は Pro の機能です。設定 → Vocab SRS → 単語帳 でライセンスキーを入力してください。",
+    deckLockedTitle: "Pro の機能",
     title: "英単語ダッシュボード",
     todayBefore: "今日のカード ",
     todayAfter: " 枚",

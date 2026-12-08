@@ -1,5 +1,5 @@
 // 単語リスト（TSV）を Vault に一括登録する。プラグインと同じ形式・同じ重複判定でノートを作る。
-//   npm run import -- <Vaultのパス> <TSVのパス> [--category TOEIC] [--dry-run]
+//   npm run import -- <Vaultのパス> <TSVのパス> [--deck 2] [--dry-run]（--deck は新しく作る単語の単語帳。既定 1）
 // TSV: 見出し語<TAB>品詞:意味|品詞:意味…<TAB>メモ（任意）。# で始まる行は無視。
 // 既に登録済みの語は、同じ意味（品詞・訳が一致）を除いた語義だけを既存ノートに追記する。
 
@@ -48,10 +48,11 @@ function parseTsv(text: string): { rows: Row[]; errors: string[] } {
 function main(): void {
   const args = process.argv.slice(2);
   const dry = args.includes("--dry-run");
-  const ci = args.indexOf("--category");
-  const category = ci >= 0 ? args[ci + 1] : undefined;
+  const ci = args.indexOf("--deck");
+  const deck = ci >= 0 ? Number(args[ci + 1]) : 1;
+  if (!Number.isInteger(deck) || deck < 1) throw new Error("--deck must be a positive integer");
   const [vault, tsv] = args.filter((a, i) => !a.startsWith("--") && i !== ci + 1);
-  if (!vault || !tsv) throw new Error("usage: import-list <vault> <tsv> [--category X] [--dry-run]");
+  if (!vault || !tsv) throw new Error("usage: import-list <vault> <tsv> [--deck N] [--dry-run]");
 
   let folder = "Vocabulary";
   const dataJson = join(vault, ".obsidian", "plugins", "vocab-srs", "data.json");
@@ -91,7 +92,6 @@ function main(): void {
         if (dup) skippedSenses++;
         return !dup;
       });
-      if (category && !d.categories.includes(category)) d.categories.push(category);
       d.senses.push(...add.map((c) => senseFromCandidate(c)));
       if (r.note && !(d.note ?? "").includes(r.note)) d.note = [d.note, r.note].filter((x) => x).join(" / ");
       d.updated_at = new Date().toISOString();
@@ -101,7 +101,7 @@ function main(): void {
       console.log(`追記: ${r.word}（+${add.length}語義）`);
       continue;
     }
-    const data = newWordData({ word: r.word, categories: category ? [category] : [], senses: r.senses });
+    const data = newWordData({ word: r.word, deck, senses: r.senses });
     if (r.note) data.note = r.note;
     const base = fileNameForWord(norm);
     let file = join(dir, `${base}.md`);

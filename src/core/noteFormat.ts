@@ -8,6 +8,7 @@ import { Sense, SenseCandidate, WordContext, WordData, SCHEMA_VERSION } from "./
 import { normalizeWord } from "./normalize";
 import { newId, nowIso } from "./ids";
 import { representativeByPos } from "./senses";
+import { deckOf } from "./decks";
 
 const BLOCK_RE = /^```vocab[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$/m;
 
@@ -48,10 +49,6 @@ function str(v: unknown): string | undefined {
   return typeof v === "string" && v.trim() !== "" ? v : undefined;
 }
 
-function strArr(v: unknown): string[] {
-  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.trim() !== "") : [];
-}
-
 /** 手編集などで欠けた項目を補い、型を揃える。不明なキーは捨てずに残す */
 export function coerceWordData(raw: unknown): WordData {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new VocabParseError(t("core.err.blockNotObject"));
@@ -84,7 +81,6 @@ export function coerceWordData(raw: unknown): WordData {
     schema: typeof r.schema === "number" ? r.schema : SCHEMA_VERSION,
     word,
     normalized_word: normalizeWord(str(r.normalized_word) ?? word),
-    categories: strArr(r.categories),
     senses,
     contexts,
     created_at: created,
@@ -118,7 +114,7 @@ export interface NewWordInput {
   word: string;
   pronunciation?: string;
   audio?: string;
-  categories?: string[];
+  deck?: number;
   senses: SenseCandidate[];
   context?: Omit<WordContext, "id" | "registered_at">;
   apiFetched?: boolean;
@@ -130,7 +126,7 @@ export function newWordData(input: NewWordInput): WordData {
     schema: SCHEMA_VERSION,
     word: input.word.trim(),
     normalized_word: normalizeWord(input.word),
-    categories: input.categories ?? [],
+    deck: deckOf(input),
     senses: input.senses.map((c) => senseFromCandidate(c, at)),
     contexts: [],
     created_at: at,
@@ -163,7 +159,7 @@ export function frontmatterSummary(data: WordData): Record<string, unknown> {
     normalized_word: data.normalized_word,
     pos,
     meanings,
-    categories: data.categories,
+    deck: deckOf(data),
     sense_count: data.senses.length,
     created_at: data.created_at,
     updated_at: data.updated_at,
@@ -172,7 +168,7 @@ export function frontmatterSummary(data: WordData): Record<string, unknown> {
   return fm;
 }
 
-const SUMMARY_KEYS = ["word", "normalized_word", "pos", "meanings", "categories", "sense_count", "created_at", "updated_at", "pronunciation"];
+const SUMMARY_KEYS = ["word", "normalized_word", "pos", "meanings", "deck", "categories", "sense_count", "created_at", "updated_at", "pronunciation"];
 
 /** processFrontMatter 内で使う。要約キーだけを更新し、他のキーは触らない */
 export function applySummary(fm: Record<string, unknown>, data: WordData): void {

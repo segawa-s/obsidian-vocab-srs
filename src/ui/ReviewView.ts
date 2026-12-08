@@ -60,6 +60,8 @@ export class ReviewView extends ItemView {
     };
     this.registerEvent(this.plugin.examples.on("changed", onExamples));
     this.registerEvent(this.plugin.examples.on("pending", onExamples));
+    // 単語帳を切り替えたら、その単語帳のカードで出題し直す
+    this.registerEvent(this.plugin.events.on("decks", () => this.plugin.index.ready && void this.start()));
     if (!this.plugin.index.ready) {
       this.contentEl.setText(t("review.loading"));
       const ref = this.plugin.index.on("changed", () => {

@@ -244,7 +244,9 @@ export function buildQueue(
   }
   learning.sort((a, b) => a.due - b.due);
   due.sort((a, b) => (opts.retrievability ? b.r - a.r : 0) || a.due - b.due);
-  const todays = logs.filter((l) => localDateKey(new Date(l.at)) === today);
+  // 今日の記録は、この出題対象（選択中の単語帳）のカードのものだけ数える
+  const ids = new Set(cards.map((c) => c.cardId));
+  const todays = logs.filter((l) => ids.has(l.card) && localDateKey(new Date(l.at)) === today);
   const reviewedToday = new Set(todays.map((l) => l.id)).size;
   let newAllowed = Math.max(0, newPerDay - newIntroducedToday);
   let take = due.length;
