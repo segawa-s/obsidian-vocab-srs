@@ -106,7 +106,6 @@ function renderDeckSwitcher(p: VocabPlugin, el: HTMLElement): void {
     });
     if (!usable) setIcon(b.createSpan({ cls: "vocab-deck-lock" }), "lock");
     b.createSpan({ cls: "vocab-deck-name", text: p.deckLabel(n) });
-    if (usable) b.createSpan({ cls: "vocab-deck-count vocab-num", text: String(p.deckWordCount(n)) });
     // 長押し（スマホ）・右クリック（PC）で名前変更／削除のメニュー
     let pressTimer = 0;
     let longPressed = false;

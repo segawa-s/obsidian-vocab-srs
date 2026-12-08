@@ -171,8 +171,6 @@ body.theme-light {
 .vocab-decks button.vocab-deck.is-on { background: var(--background-primary); color: var(--text-normal); font-weight: 600; box-shadow: 0 1px 3px color-mix(in srgb, black 18%, transparent), inset 0 0 0 1px var(--vocab-hairline); }
 .vocab-decks button.vocab-deck:focus-visible { outline: 2px solid var(--vocab-blue); outline-offset: -2px; }
 .vocab-deck-name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vocab-deck-count { font-size: 0.85em; color: var(--text-faint); }
-.vocab-deck.is-on .vocab-deck-count { color: var(--vocab-blue); }
 .vocab-decks button.vocab-deck.is-locked { color: var(--text-faint); }
 .vocab-deck-lock { display: inline-flex; }
 .vocab-decks button.vocab-deck-add { flex: 0 0 auto; min-width: 40px; padding: 4px 10px; color: var(--text-muted); }

@@ -414,8 +414,10 @@ export default class VocabPlugin extends Plugin {
   }
 
   async setActiveDeck(n: number): Promise<void> {
-    if (!this.deckUsable(n) || n === this.settings.activeDeck) return;
+    if (!this.deckUsable(n) || (n === this.settings.activeDeck && n === this.settings.lastAddDeck)) return;
     this.settings.activeDeck = n;
+    // 開いている単語帳が、次に登録する単語の初期値になる（登録画面で別の単語帳を選べばそちらが次の初期値）
+    this.settings.lastAddDeck = n;
     await this.saveSettings();
     this.notifyDecks();
   }
@@ -426,6 +428,7 @@ export default class VocabPlugin extends Plugin {
     const n = this.settings.deckNames.length + 1;
     this.settings.deckNames.push(String(n));
     this.settings.activeDeck = n;
+    this.settings.lastAddDeck = n;
     await this.saveSettings();
     this.notifyDecks();
     return n;
@@ -494,7 +497,7 @@ export default class VocabPlugin extends Plugin {
     return Array.from({ length: this.deckCount() }, (_, i) => ({ n: i + 1, label: this.deckLabel(i + 1), locked: !this.deckUsable(i + 1) }));
   }
 
-  /** 新しい単語の登録先の初期値＝前回登録した単語帳（使えなければ 1） */
+  /** 新しい単語の登録先の初期値＝最後に開いた、または登録した単語帳（使えなければ 1） */
   addDeckDefault(): number {
     return effectiveDeck(this.settings.lastAddDeck, this.deckCount(), this.isPro);
   }
