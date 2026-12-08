@@ -28,7 +28,7 @@ import { renderWordBlock } from "./ui/wordBlock";
 import { renderExampleSentence } from "./ui/common";
 import { DuplicateWordError } from "./errors";
 import { translateCandidates } from "./core/gemini";
-import { DEFAULT_DECK_NAMES, deckName, deckOf, deckUsable, effectiveDeck } from "./core/decks";
+import { DEFAULT_DECK_NAMES, deckAfterRemoval, deckName, deckOf, deckRemovable, deckUsable, effectiveDeck } from "./core/decks";
 import { LicensePayload, verifyLicense } from "./core/license";
 
 export default class VocabPlugin extends Plugin {
@@ -429,6 +429,47 @@ export default class VocabPlugin extends Plugin {
     await this.saveSettings();
     this.notifyDecks();
     return n;
+  }
+
+  /**
+   * 単語帳を削除する。中の単語は moveTo へ移すか、trash なら単語ノートごとゴミ箱へ（復習の記録は残る）。
+   * 後ろの単語帳は番号を 1 つずつ詰め、単語のノートも書き換える。
+   */
+  async deleteDeck(removed: number, opts: { moveTo: number } | { trash: true }): Promise<{ moved: number; trashed: number }> {
+    if (!deckRemovable(removed, this.deckCount())) throw new Error(`deck ${removed} cannot be removed`);
+    const moveTo = "moveTo" in opts ? opts.moveTo : 1;
+    if ("moveTo" in opts && (moveTo === removed || moveTo < 1 || moveTo > this.deckCount())) throw new Error(`invalid target deck ${moveTo}`);
+    let moved = 0;
+    let trashed = 0;
+    for (const w of [...this.index.all()]) {
+      const cur = deckOf(w.data);
+      if (cur === removed && "trash" in opts) {
+        const f = this.app.vault.getAbstractFileByPath(w.path);
+        if (f instanceof TFile) {
+          await this.app.fileManager.trashFile(f);
+          trashed++;
+        }
+        continue;
+      }
+      const next = deckAfterRemoval(cur, removed, moveTo);
+      if (next === cur) continue;
+      await this.repo.update(w.path, (d) => ({ ...d, deck: next }));
+      await this.reloadPath(w.path);
+      if (cur === removed) moved++;
+    }
+    this.settings.deckNames.splice(removed - 1, 1);
+    this.settings.activeDeck = deckAfterRemoval(this.settings.activeDeck, removed, moveTo);
+    this.settings.lastAddDeck = deckAfterRemoval(this.settings.lastAddDeck, removed, moveTo);
+    await this.saveSettings();
+    this.notifyDecks();
+    return { moved, trashed };
+  }
+
+  async renameDeck(n: number, name: string): Promise<void> {
+    if (n < 1 || n > this.deckCount()) return;
+    this.settings.deckNames[n - 1] = name.trim();
+    await this.saveSettings();
+    this.notifyDecks();
   }
 
   notifyDecks(): void {

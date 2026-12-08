@@ -434,3 +434,9 @@ button.vocab-btn.vocab-redo-example:hover { color: var(--text-muted); background
   .vocab-cand,
   .vocab-rate { transition: none; }
 }
+
+/* 単語帳の削除確認 */
+.vocab-deck-delete-options { display: grid; gap: 8px; margin: 4px 0 12px; }
+.vocab-deck-delete-option { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 36px; }
+.vocab-deck-delete-option select:disabled { opacity: 0.5; }
+.vocab-decks button.vocab-deck { -webkit-touch-callout: none; user-select: none; }

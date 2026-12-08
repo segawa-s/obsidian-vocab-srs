@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
-import { DEFAULT_DECK_NAMES, deckName, deckOf, deckUsable, effectiveDeck } from "../src/core/decks";
+import { DEFAULT_DECK_NAMES, deckAfterRemoval, deckName, deckRemovable, deckOf, deckUsable, effectiveDeck } from "../src/core/decks";
 import { verifyLicense } from "../src/core/license";
 import { buildNewNote, extractData, frontmatterSummary, newWordData, applySummary } from "../src/core/noteFormat";
 import { ReviewLogEntry, buildQueue, makeScheduler, replay } from "../src/core/srs";
@@ -55,6 +55,21 @@ describe("単語帳", () => {
     applySummary(old, d);
     expect("categories" in old).toBe(false);
     expect(old.mine).toBe(1);
+  });
+
+  it("選んだ単語帳を削除: 中の単語は移し先へ、後ろの単語帳は番号を詰める", () => {
+    // 1..5 のうち 3 を削除し、中身を 5 へ移す
+    expect([1, 2, 3, 4, 5].map((n) => deckAfterRemoval(n, 3, 5))).toEqual([1, 2, 4, 3, 4]);
+    // 中身を 1 へ移す
+    expect([1, 2, 3, 4].map((n) => deckAfterRemoval(n, 2, 1))).toEqual([1, 1, 2, 3]);
+  });
+
+  it("単語帳 1 と、最後の 1 つは削除できない", () => {
+    expect(deckRemovable(1, 3)).toBe(false);
+    expect(deckRemovable(2, 3)).toBe(true);
+    expect(deckRemovable(3, 3)).toBe(true);
+    expect(deckRemovable(4, 3)).toBe(false);
+    expect(deckRemovable(2, 1)).toBe(false);
   });
 
   it("1日の上限は単語帳ごとに数える（別の単語帳の復習で減らない）", () => {

@@ -2,7 +2,8 @@ import { App, Notice, PluginSettingTab, Setting } from "obsidian";
 import type VocabPlugin from "./main";
 import { AI_PRESETS, presetOf } from "./core/ai";
 import { LANGUAGES, Lang, setLanguage, t } from "./i18n";
-import { DEFAULT_DECK_NAMES } from "./core/decks";
+import { DEFAULT_DECK_NAMES, deckRemovable } from "./core/decks";
+import { DeckDeleteModal } from "./ui/DeckModals";
 import { PRO_URL } from "./core/license";
 
 export interface VocabSettings {
@@ -104,24 +105,20 @@ export class VocabSettingTab extends PluginSettingTab {
             p.notifyDecks();
           });
         });
+      if (deckRemovable(n, p.deckCount())) {
+        row.addExtraButton((b) =>
+          b
+            .setIcon("trash")
+            .setTooltip(t("decks.delete"))
+            .onClick(() => new DeckDeleteModal(this.app, p, n, () => this.display()).open()),
+        );
+      }
       if (!usable) row.settingEl.addClass("vocab-deck-locked");
     });
     if (p.isPro) {
       new Setting(containerEl).addButton((b) =>
         b.setButtonText(t("settings.deckAdd")).onClick(async () => {
           await p.addDeck();
-          this.display();
-        }),
-      );
-    }
-    const last = p.settings.deckNames.length;
-    if (last > DEFAULT_DECK_NAMES.length && p.deckWordCount(last) === 0) {
-      new Setting(containerEl).addButton((b) =>
-        b.setButtonText(t("settings.deckRemove", { name: p.deckLabel(last) })).onClick(async () => {
-          p.settings.deckNames.pop();
-          if (p.settings.activeDeck >= last) p.settings.activeDeck = 1;
-          await p.saveSettings();
-          p.notifyDecks();
           this.display();
         }),
       );

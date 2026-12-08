@@ -22,3 +22,17 @@ export function deckUsable(n: number, pro: boolean): boolean {
 export function effectiveDeck(active: number, count: number, pro: boolean): number {
   return deckUsable(active, pro) && active <= Math.max(1, count) ? active : 1;
 }
+
+/**
+ * 単語帳 removed を削除した後の番号。removed の単語は moveTo へ移し、後ろの単語帳は 1 つずつ詰める。
+ * 単語帳 1 は削除しない前提（removed >= 2）。
+ */
+export function deckAfterRemoval(n: number, removed: number, moveTo: number): number {
+  const target = n === removed ? moveTo : n;
+  return target > removed ? target - 1 : target;
+}
+
+/** 単語帳 1 以外で、残りが 1 つより多ければ削除できる */
+export function deckRemovable(n: number, count: number): boolean {
+  return Number.isInteger(n) && n >= 2 && n <= count && count > 1;
+}

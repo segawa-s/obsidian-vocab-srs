@@ -11,5 +11,6 @@ import block from "./block";
 import review from "./review";
 import home from "./home";
 import core from "./core";
+import decks from "./decks";
 
-export const LOCALES = { settings, main, ai, services, add, editor, common, edit, list, block, review, home, core };
+export const LOCALES = { settings, main, ai, services, add, editor, common, edit, list, block, review, home, core, decks };

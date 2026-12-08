@@ -5,6 +5,7 @@ import type VocabPlugin from "../main";
 import { Mastery, buildQueue, masteryLabel, masteryOf } from "../core/srs";
 import { iconButton } from "./common";
 import { LIST_VIEW } from "./ListView";
+import { openDeckMenu } from "./DeckModals";
 import { REVIEW_VIEW } from "./ReviewView";
 import { t } from "../i18n";
 
@@ -106,7 +107,31 @@ function renderDeckSwitcher(p: VocabPlugin, el: HTMLElement): void {
     if (!usable) setIcon(b.createSpan({ cls: "vocab-deck-lock" }), "lock");
     b.createSpan({ cls: "vocab-deck-name", text: p.deckLabel(n) });
     if (usable) b.createSpan({ cls: "vocab-deck-count vocab-num", text: String(p.deckWordCount(n)) });
-    b.addEventListener("click", () => {
+    // 長押し（スマホ）・右クリック（PC）で名前変更／削除のメニュー
+    let pressTimer = 0;
+    let longPressed = false;
+    b.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      openDeckMenu(p, n, { x: e.clientX, y: e.clientY });
+    });
+    b.addEventListener("touchstart", (e) => {
+      longPressed = false;
+      const touch = e.touches[0];
+      pressTimer = window.setTimeout(() => {
+        longPressed = true;
+        openDeckMenu(p, n, { x: touch.clientX, y: touch.clientY });
+      }, 500);
+    }, { passive: true });
+    const cancel = () => window.clearTimeout(pressTimer);
+    b.addEventListener("touchend", cancel);
+    b.addEventListener("touchmove", cancel, { passive: true });
+    b.addEventListener("touchcancel", cancel);
+    b.addEventListener("click", (e) => {
+      if (longPressed) {
+        e.preventDefault();
+        longPressed = false;
+        return;
+      }
       if (usable) void p.setActiveDeck(n);
       else new Notice(t("home.deckLocked"));
     });
