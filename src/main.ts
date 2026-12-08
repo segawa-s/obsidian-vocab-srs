@@ -30,6 +30,7 @@ import { DuplicateWordError } from "./errors";
 import { translateCandidates } from "./core/gemini";
 import { DEFAULT_DECK_NAMES, deckAfterRemoval, deckName, deckOf, deckRemovable, deckUsable, effectiveDeck } from "./core/decks";
 import { LicensePayload, verifyLicense } from "./core/license";
+import { syncIgnoreFilters, wordsIgnoreFilter } from "./core/graphHide";
 
 export default class VocabPlugin extends Plugin {
   settings!: VocabSettings;
@@ -100,6 +101,7 @@ export default class VocabPlugin extends Plugin {
     this.addSettingTab(new VocabSettingTab(this.app, this));
 
     this.app.workspace.onLayoutReady(async () => {
+      await this.syncGraphHiding();
       if (!this.settings.scaffolded) {
         try {
           await this.ensureScaffold();
@@ -383,6 +385,27 @@ export default class VocabPlugin extends Plugin {
   private async reloadPath(path: string): Promise<void> {
     const f = this.app.vault.getAbstractFileByPath(path);
     if (f instanceof TFile) await this.index.load(f);
+  }
+
+  // ---- グラフビューから隠す ----
+
+  /**
+   * 単語フォルダを Obsidian の「除外するファイル」（設定 → ファイルとリンク）に入れる／外す。
+   * vault.getConfig / setConfig は公開 API に型が無いので、使えない環境では何もしない（false を返す）。
+   */
+  async syncGraphHiding(): Promise<boolean> {
+    const vault = this.app.vault as unknown as { getConfig?: (k: string) => unknown; setConfig?: (k: string, v: unknown) => void };
+    if (typeof vault.getConfig !== "function" || typeof vault.setConfig !== "function") return false;
+    const raw = vault.getConfig("userIgnoreFilters");
+    const current = Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : [];
+    const desired = this.settings.hideFromGraph ? wordsIgnoreFilter(this.settings.folder) : null;
+    const r = syncIgnoreFilters(current, desired, this.settings.ignoreFilterAdded);
+    if (r.changed) vault.setConfig("userIgnoreFilters", r.filters);
+    if (r.added !== this.settings.ignoreFilterAdded) {
+      this.settings.ignoreFilterAdded = r.added;
+      await this.saveSettings();
+    }
+    return true;
   }
 
   // ---- 単語帳と Pro ----

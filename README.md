@@ -59,6 +59,7 @@ Words are stored in `Vocabulary/Words/` (one note per word). The folder can be c
 | Desired retention (FSRS) | 0.90 | Higher means more frequent reviews. |
 | AI provider and API key | none | Optional. See *Network use* below. |
 | Online suggestions (Datamuse) | on | Optional API key. |
+| Hide word notes from graph view | on | Adds the Words folder to Obsidian's *Excluded files* (Settings → Files and links), so word notes stay out of the graph view and search. Turning it off removes only that entry. |
 | Decks | 1, 2, 3 | Deck names. Deck 1 is free; decks 2 and later need Pro. |
 | Pro license key | none | Unlocks decks 2 and later. |
 

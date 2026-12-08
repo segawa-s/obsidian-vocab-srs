@@ -1,5 +1,8 @@
 const locale: { en: Record<string, string>; ja: Record<string, string> } = {
   en: {
+    hideFromGraph: "Hide word notes from graph view",
+    hideFromGraphDesc: "Adds the Words folder to Settings → Files and links → Excluded files, so word notes don’t appear in the graph view or in search. The plugin’s own list and search still show them. Turning this off removes only the entry this plugin added.",
+    hideFromGraphUnavailable: "This Obsidian version doesn’t allow changing Excluded files from a plugin. Add the Words folder there by hand.",
     headingDecks: "Decks",
     decksDesc: "Each word belongs to one deck, and a review shows only the cards of the deck selected on the dashboard. Deck 1 is free; decks 2 and later need Pro.",
     deckN: "Deck {n}",
@@ -89,6 +92,9 @@ const locale: { en: Record<string, string>; ja: Record<string, string> } = {
     deviceIdDesc: "Review logs are saved per device in {folder}/ReviewLog/ to avoid sync conflicts. ID: {id}",
   },
   ja: {
+    hideFromGraph: "単語ノートをグラフビューに出さない",
+    hideFromGraphDesc: "Words フォルダを 設定 → ファイルとリンク → 除外するファイル に追加し、グラフビューと検索に単語ノートが出ないようにします。このプラグインの一覧と検索には出ます。オフにすると、このプラグインが追加した分だけを外します。",
+    hideFromGraphUnavailable: "この Obsidian では、プラグインから「除外するファイル」を変更できません。Words フォルダを手動で追加してください。",
     headingDecks: "単語帳",
     decksDesc: "単語はどれか1つの単語帳に入ります。復習では、ダッシュボードで選んだ単語帳のカードだけが出ます。単語帳 1 は無料、2 以降は Pro で使えます。",
     deckN: "単語帳 {n}",

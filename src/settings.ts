@@ -25,6 +25,10 @@ export interface VocabSettings {
   activeDeck: number;
   /** 前回、新しい単語を登録した単語帳（次の登録の初期値） */
   lastAddDeck: number;
+  /** 単語ノートをグラフビューと検索に出さない（Obsidian の「除外するファイル」を使う） */
+  hideFromGraph: boolean;
+  /** このプラグインが「除外するファイル」に足したフィルター（外すときに使う） */
+  ignoreFilterAdded: string;
   /** Pro ライセンスキー */
   licenseKey: string;
   newPerDay: number;
@@ -57,6 +61,8 @@ export const DEFAULT_SETTINGS: VocabSettings = {
   deckNames: [...DEFAULT_DECK_NAMES],
   activeDeck: 1,
   lastAddDeck: 1,
+  hideFromGraph: true,
+  ignoreFilterAdded: "",
   licenseKey: "",
   newPerDay: 20,
   reviewLimit: 100,
@@ -179,8 +185,19 @@ export class VocabSettingTab extends PluginSettingTab {
       text.setValue(p.settings.folder).onChange(async (v) => {
         p.settings.folder = v.trim().replace(/\/+$/, "") || "Vocabulary";
         await p.saveSettings();
+        await p.syncGraphHiding();
       }),
     );
+    new Setting(containerEl)
+      .setName(t("settings.hideFromGraph"))
+      .setDesc(t("settings.hideFromGraphDesc"))
+      .addToggle((tg) =>
+        tg.setValue(p.settings.hideFromGraph).onChange(async (v) => {
+          p.settings.hideFromGraph = v;
+          await p.saveSettings();
+          if (!(await p.syncGraphHiding()) && v) new Notice(t("settings.hideFromGraphUnavailable"));
+        }),
+      );
 
     new Setting(containerEl).setName(t("settings.headingDictionary")).setHeading();
     new Setting(containerEl)
