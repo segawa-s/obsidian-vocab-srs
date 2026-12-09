@@ -1,12 +1,13 @@
 // 全単語一覧。検索（英単語・日本語逆引き）、品詞・カテゴリ・習得状況で絞り込み、並び替え。
 // 幅が広いとテーブル、狭い（iPhone）とリスト表示。件数が多い場合は100件ずつ追加描画する。
 
-import { ItemView, WorkspaceLeaf, debounce } from "obsidian";
+import { ItemView, Scope, WorkspaceLeaf, debounce } from "obsidian";
 import type VocabPlugin from "../main";
 import { EMPTY_QUERY, ListQuery, SortKey, WordRow, filterRows } from "../core/listQuery";
 import { MASTERY_LABEL, Mastery } from "../core/srs";
 import { posShort } from "../core/senses";
-import { fmtDate, iconButton } from "./common";
+import { fmtDate, iconButton, typingInField } from "./common";
+import { HOME_VIEW } from "./HomeView";
 import { isValidWordInput } from "../core/normalize";
 import { t } from "../i18n";
 
@@ -47,7 +48,30 @@ export class ListView extends ItemView {
     window.setTimeout(() => this.searchEl?.focus(), 50);
   }
 
+  /** キー操作: / で検索欄へ。Esc は入力欄なら（文字があれば消し、無ければ）抜け、それ以外ならダッシュボードへ戻る */
+  private registerKeys(): void {
+    const scope = new Scope(this.app.scope);
+    scope.register([], "/", () => {
+      if (typingInField()) return true;
+      this.searchEl.focus();
+      return false;
+    });
+    scope.register([], "Escape", () => {
+      const el = activeDocument.activeElement as HTMLElement | null;
+      if (typingInField()) {
+        if (!el || !this.contentEl.contains(el)) return true;
+        if (el instanceof HTMLInputElement && el.value) return true; // 検索欄は Esc で文字が消える（ブラウザ標準）
+        el.blur();
+        return false;
+      }
+      void this.plugin.activateView(HOME_VIEW);
+      return false;
+    });
+    this.scope = scope;
+  }
+
   async onOpen(): Promise<void> {
+    this.registerKeys();
     const el = this.contentEl;
     el.empty();
     el.addClass("vocab-view", "vocab-list-view");

@@ -1,13 +1,13 @@
 // 復習画面。1ページ目: 短い英文の中で色の付いた語 → 2ページ目: その意味 → 4段階で評価 → 次へ。
 // 例文が無いカードは英単語だけで出題する。終了時に結果を表示。
-// キーボード: Space/Enter で次のページ、1〜4 で評価。
+// キーボード: Space/Enter で次のページ、1〜4 で評価、Esc でダッシュボードへ（評価済みの分は保存済み）。
 
-import { ItemView, Notice, WorkspaceLeaf } from "obsidian";
+import { ItemView, Notice, Scope, WorkspaceLeaf } from "obsidian";
 import type VocabPlugin from "../main";
 import { CardRef, RatingValue, formatInterval, previewIntervals } from "../core/srs";
 import { posLabel } from "../core/senses";
 import { newId } from "../core/ids";
-import { iconButton, renderExampleSentence } from "./common";
+import { iconButton, renderExampleSentence, typingInField } from "./common";
 import { ReviewExample } from "../core/examples";
 import { HOME_VIEW } from "./HomeView";
 import { t } from "../i18n";
@@ -54,6 +54,13 @@ export class ReviewView extends ItemView {
     this.contentEl.addClass("vocab-view", "vocab-review-view");
     this.registerDomEvent(this.contentEl, "keydown", (e) => this.onKey(e));
     this.contentEl.tabIndex = 0;
+    const scope = new Scope(this.app.scope);
+    scope.register([], "Escape", () => {
+      if (typingInField()) return true;
+      void this.plugin.activateView(HOME_VIEW);
+      return false;
+    });
+    this.scope = scope;
     // 例文が届いたら、問題ページを表示中なら描き直す（他端末で作られた例文の同期も含む）
     const onExamples = () => {
       if (!this.flipped && this.queue.length) this.render();
@@ -277,7 +284,9 @@ export class ReviewView extends ItemView {
       }
     }
     const bar = box.createDiv({ cls: "vocab-done-actions" });
-    iconButton(bar, "home", t("review.toDashboard"), "mod-cta", () => void this.plugin.activateView(HOME_VIEW));
+    const home = iconButton(bar, "home", t("review.toDashboard"), "mod-cta", () => void this.plugin.activateView(HOME_VIEW));
+    home.createEl("kbd", { cls: "vocab-kbd", text: "Esc" });
+    home.setAttr("aria-keyshortcuts", "Escape");
     iconButton(bar, "plus", t("review.addWord"), "", () => this.plugin.openAddModal());
     iconButton(bar, "refresh-cw", t("review.again"), "", () => void this.start());
   }

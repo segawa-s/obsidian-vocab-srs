@@ -714,6 +714,8 @@ export default class VocabPlugin extends Plugin {
       await leaf.setViewState({ type, active: true });
     }
     await ws.revealLeaf(leaf);
+    // 開いた画面にキー入力が届くよう、前面のタブにする（キーボードだけで続けて操作できる）
+    ws.setActiveLeaf(leaf, { focus: true });
     return leaf;
   }
 

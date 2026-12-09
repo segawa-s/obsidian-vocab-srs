@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
-import { DEFAULT_DECK_NAMES, deckAfterRemoval, deckName, deckRemovable, deckOf, deckUsable, effectiveDeck } from "../src/core/decks";
+import { DEFAULT_DECK_NAMES, adjacentDeck, deckAfterRemoval, deckName, deckRemovable, deckOf, deckUsable, effectiveDeck } from "../src/core/decks";
 import { verifyLicense } from "../src/core/license";
 import { buildNewNote, extractData, frontmatterSummary, newWordData, applySummary } from "../src/core/noteFormat";
 import { ReviewLogEntry, buildQueue, makeScheduler, replay } from "../src/core/srs";
@@ -9,6 +9,16 @@ const ref = (c: string) => ({ cardId: c, word: c, senseId: c, path: c });
 const log = (id: string, card: string, at: string): ReviewLogEntry => ({ id, card, word: card, sense: "s", rating: 3, at, dev: "A" });
 
 describe("単語帳", () => {
+  it("←→ で隣の使える単語帳へ。端では反対側に回り、使える単語帳が他に無ければ null", () => {
+    expect(adjacentDeck(1, 3, true, 1)).toBe(2);
+    expect(adjacentDeck(3, 3, true, 1)).toBe(1);
+    expect(adjacentDeck(1, 3, true, -1)).toBe(3);
+    expect(adjacentDeck(2, 3, true, -1)).toBe(1);
+    // Pro でなければ単語帳 1 しか使えない
+    expect(adjacentDeck(1, 3, false, 1)).toBeNull();
+    expect(adjacentDeck(1, 1, true, 1)).toBeNull();
+  });
+
   it("番号が無い・不正な単語は単語帳 1", () => {
     expect(deckOf({})).toBe(1);
     expect(deckOf({ deck: 0 })).toBe(1);

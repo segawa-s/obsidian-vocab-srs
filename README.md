@@ -20,6 +20,7 @@ Each word is a normal Markdown note in your vault. Vocabit looks up meanings, wa
 - **Low-stress scheduling** — a missed card comes back once, 10 minutes later, instead of looping; review dates are spread so they don't pile up on one day; a daily review limit carries the rest over to the next days and reduces new cards when you are behind.
 - **Optional AI** — with your own API key (Gemini, OpenAI, DeepSeek, Groq, OpenRouter, a local Ollama, or any OpenAI-compatible server) it can translate English definitions and write example sentences. Everything else works without any key.
 - **Decks** — keep words in separate decks and switch on the dashboard; a review shows only the cards of the selected deck. Deck names can be changed in the settings. *Decks 2 and later require Pro (paid, see below).*
+- **Keyboard shortcuts on desktop** — on the dashboard, press Enter to start the review, N to add a word, L for the word list, / to search, 1–9 or ←/→ to switch decks, and ? for the full list. In a review, Space shows the answer and 1–4 rate it; Esc goes back to the dashboard from the review or the word list. Hints are shown on desktop only.
 - **Works on desktop and mobile**, and syncs safely: review history is written to one file per device, so two devices never edit the same file.
 
 ## Installation

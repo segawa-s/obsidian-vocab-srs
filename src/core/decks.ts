@@ -36,3 +36,16 @@ export function deckAfterRemoval(n: number, removed: number, moveTo: number): nu
 export function deckRemovable(n: number, count: number): boolean {
   return Number.isInteger(n) && n >= 2 && n <= count && count > 1;
 }
+
+/**
+ * 隣の使える単語帳（←→ キー用）。dir は 1（次）か -1（前）。端では反対側に回る。
+ * 使える単語帳が他に無ければ null（Pro でないときなど）。
+ */
+export function adjacentDeck(active: number, count: number, pro: boolean, dir: 1 | -1): number | null {
+  const total = Math.max(1, count);
+  for (let i = 1; i < total; i++) {
+    const n = ((active - 1 + dir * i + total * i) % total) + 1;
+    if (deckUsable(n, pro)) return n;
+  }
+  return null;
+}

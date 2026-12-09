@@ -253,6 +253,21 @@ body.theme-light {
 .vocab-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .vocab-quick .vocab-btn { min-height: 44px; border-radius: var(--vocab-r); }
 .vocab-quick-add { color: var(--vocab-blue); }
+/* キーボード操作（PC のみ）: ダッシュボード下の入口と、一覧のモーダル */
+.vocab-dashboard button.vocab-keys-link { align-self: center; display: inline-flex; align-items: center; gap: 0; padding: 4px 8px; background: transparent; box-shadow: none; color: var(--text-muted); font-size: var(--font-ui-smaller); transition: color 180ms var(--vocab-ease); }
+.vocab-dashboard button.vocab-keys-link:hover { color: var(--text-normal); background: transparent; }
+.vocab-dashboard button.vocab-keys-link:focus-visible { outline: 2px solid var(--vocab-blue); outline-offset: 2px; }
+.is-mobile .vocab-dashboard button.vocab-keys-link { display: none; }
+.vocab-keys-modal { max-width: 460px; }
+.vocab-keys-section + .vocab-keys-section { margin-top: 20px; }
+.vocab-keys-section h3 { margin: 0 0 8px; font-size: var(--font-ui-small); font-weight: 600; color: var(--text-muted); }
+.vocab-keys { display: grid; grid-template-columns: 6.5em 1fr; gap: 8px 20px; margin: 0; align-items: baseline; }
+.vocab-keys dt { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+.vocab-keys dd { margin: 0; color: var(--text-normal); font-size: var(--font-ui-small); }
+.vocab-keys .vocab-kbd { margin-left: 0; font-size: 0.78em; opacity: 0.9; }
+.is-mobile .vocab-keys .vocab-kbd { display: inline-block; }
+.vocab-keys-sep { color: var(--text-faint); font-size: var(--font-ui-smaller); }
+.vocab-keys-modal .vocab-muted { margin: 20px 0 0; }
 .vocab-progress { display: grid; gap: 10px; }
 .vocab-progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .vocab-progress-head h3 { margin: 0; font-size: var(--font-ui-medium); font-weight: 600; }

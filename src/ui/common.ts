@@ -5,6 +5,12 @@ import { posLabel, representativeByPos } from "../core/senses";
 import { localDateKey } from "../core/srs";
 import { t } from "../i18n";
 
+/** 文字を入力中か（キー操作を横取りしないための判定） */
+export function typingInField(): boolean {
+  const el = activeDocument.activeElement as HTMLElement | null;
+  return !!el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
+}
+
 export function fmtDate(iso: string | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);

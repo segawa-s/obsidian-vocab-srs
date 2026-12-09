@@ -1,9 +1,11 @@
 // ホーム（ダッシュボード）。ビューとしても、Dashboard.md の ```vocab-dashboard ブロックとしても表示できる。
 
-import { ItemView, MarkdownRenderChild, Notice, WorkspaceLeaf, debounce, setIcon } from "obsidian";
+import { ItemView, MarkdownRenderChild, Notice, Platform, Scope, WorkspaceLeaf, debounce, setIcon } from "obsidian";
 import type VocabPlugin from "../main";
 import { Mastery, buildQueue, masteryLabel, masteryOf } from "../core/srs";
-import { iconButton } from "./common";
+import { iconButton, typingInField } from "./common";
+import { adjacentDeck } from "../core/decks";
+import { KeysModal } from "./KeysModal";
 import { LIST_VIEW } from "./ListView";
 import { openDeckMenu } from "./DeckModals";
 import { REVIEW_VIEW } from "./ReviewView";
@@ -11,10 +13,38 @@ import { t } from "../i18n";
 
 export const HOME_VIEW = "vocab-home";
 
+/** ダッシュボード（ビュー）のキー操作。表示用の文字と、押すキー（KeyboardEvent.key）の組 */
+const KEYS = {
+  start: { label: "Enter", keys: ["Enter"] },
+  // N（New）。最初に配った A も残す
+  add: { label: "N", keys: ["n", "N", "a", "A"] },
+  list: { label: "L", keys: ["l", "L"] },
+  search: { label: "/", keys: ["/"] },
+} as const;
+
+/** ボタンにキーのヒントを付ける（スマホでは CSS で隠す） */
+function keyHint(b: HTMLElement, label: string): void {
+  b.createEl("kbd", { cls: "vocab-kbd", text: label });
+  b.setAttr("aria-keyshortcuts", label === "/" ? "Slash" : label);
+}
+
+async function openSearch(p: VocabPlugin): Promise<void> {
+  const leaf = await p.activateView(LIST_VIEW);
+  (leaf.view as unknown as { focusSearch?: () => void }).focusSearch?.();
+}
+
+/** 単語帳 n を選ぶ。Pro でなければ案内だけ */
+function pickDeck(p: VocabPlugin, n: number): void {
+  if (p.deckUsable(n)) void p.setActiveDeck(n);
+  else new Notice(t("home.deckLocked"));
+}
+
 class DashboardComponent extends MarkdownRenderChild {
   constructor(
     private plugin: VocabPlugin,
     private el: HTMLElement,
+    /** キーのヒントを出すか（ビューのときだけ。ノートに埋め込んだときは出さない） */
+    private keys = false,
   ) {
     super(el);
   }
@@ -32,7 +62,7 @@ class DashboardComponent extends MarkdownRenderChild {
     const el = this.el;
     el.empty();
     el.addClass("vocab-dashboard");
-    renderDeckSwitcher(p, el);
+    renderDeckSwitcher(p, el, this.keys);
     const now = new Date();
     const q = buildQueue(p.cardRefs(), p.reviews.states(), now, p.settings.newPerDay, p.reviews.allLogs(), undefined, p.queueOptions(now));
 
@@ -60,12 +90,15 @@ class DashboardComponent extends MarkdownRenderChild {
     start.setAttr("aria-label", todo ? t("home.startAria", { n: todo }) : t("home.openReview"));
 
     const actions = el.createEl("nav", { cls: "vocab-quick", attr: { "aria-label": t("home.actionsAria") } });
-    iconButton(actions, "plus", t("home.addWord"), "vocab-quick-add", () => p.openAddModal());
-    iconButton(actions, "list", t("home.allWords"), "", () => void p.activateView(LIST_VIEW));
-    iconButton(actions, "search", t("home.search"), "", async () => {
-      const leaf = await p.activateView(LIST_VIEW);
-      (leaf.view as unknown as { focusSearch?: () => void }).focusSearch?.();
-    });
+    const add = iconButton(actions, "plus", t("home.addWord"), "vocab-quick-add", () => p.openAddModal());
+    const list = iconButton(actions, "list", t("home.allWords"), "", () => void p.activateView(LIST_VIEW));
+    const search = iconButton(actions, "search", t("home.search"), "", () => openSearch(p));
+    if (this.keys) {
+      keyHint(start, KEYS.start.label);
+      keyHint(add, KEYS.add.label);
+      keyHint(list, KEYS.list.label);
+      keyHint(search, KEYS.search.label);
+    }
 
     const states = p.reviews.states();
     const counts: Record<Mastery, number> = { new: 0, learning: 0, review: 0, mastered: 0 };
@@ -89,11 +122,19 @@ class DashboardComponent extends MarkdownRenderChild {
     });
     if (p.index.broken.size) box.createDiv({ cls: "vocab-dup is-same", text: t("home.broken", { n: p.index.broken.size }) });
     if (!p.index.ready) box.createDiv({ cls: "vocab-muted", text: t("home.loading") });
+
+    // PC だけ: キー操作の一覧への入口（スマホでは CSS で隠す）
+    if (this.keys) {
+      const help = el.createEl("button", { cls: "vocab-keys-link", attr: { "aria-keyshortcuts": "?" } });
+      help.createSpan({ text: t("home.keysLink") });
+      help.createEl("kbd", { cls: "vocab-kbd", text: "?" });
+      help.addEventListener("click", () => new KeysModal(p.app).open());
+    }
   }
 }
 
 /** 単語帳の切り替え。2 以降は Pro が無いと鍵付きで表示する */
-function renderDeckSwitcher(p: VocabPlugin, el: HTMLElement): void {
+function renderDeckSwitcher(p: VocabPlugin, el: HTMLElement, keys: boolean): void {
   const count = p.deckCount();
   const active = p.activeDeck();
   const nav = el.createDiv({ cls: "vocab-decks", attr: { role: "radiogroup", "aria-label": t("home.decksAria") } });
@@ -104,6 +145,11 @@ function renderDeckSwitcher(p: VocabPlugin, el: HTMLElement): void {
       cls: `vocab-deck${on ? " is-on" : ""}${usable ? "" : " is-locked"}`,
       attr: { role: "radio", "aria-checked": String(on), title: usable ? "" : t("home.deckLockedTitle") },
     });
+    // 1〜9 キーで切り替えられることを、PC ではツールチップで知らせる
+    if (keys && n <= 9 && !Platform.isMobile) {
+      b.setAttr("aria-keyshortcuts", String(n));
+      b.setAttr("title", [usable ? "" : t("home.deckLockedTitle"), t("home.deckKey", { n })].filter(Boolean).join(" · "));
+    }
     if (!usable) setIcon(b.createSpan({ cls: "vocab-deck-lock" }), "lock");
     b.createSpan({ cls: "vocab-deck-name", text: p.deckLabel(n) });
     // 長押し（スマホ）・右クリック（PC）で名前変更／削除のメニュー
@@ -131,8 +177,7 @@ function renderDeckSwitcher(p: VocabPlugin, el: HTMLElement): void {
         longPressed = false;
         return;
       }
-      if (usable) void p.setActiveDeck(n);
-      else new Notice(t("home.deckLocked"));
+      pickDeck(p, n);
     });
   }
   // ＋で単語帳を増やす（上限なし）。Pro でなければ案内だけ
@@ -149,8 +194,15 @@ function renderDeckSwitcher(p: VocabPlugin, el: HTMLElement): void {
   window.requestAnimationFrame(() => nav.querySelector<HTMLElement>(".vocab-deck.is-on")?.scrollIntoView({ block: "nearest", inline: "nearest" }));
 }
 
-export function renderDashboard(plugin: VocabPlugin, el: HTMLElement): MarkdownRenderChild {
-  return new DashboardComponent(plugin, el.createDiv());
+export function renderDashboard(plugin: VocabPlugin, el: HTMLElement, keys = false): MarkdownRenderChild {
+  return new DashboardComponent(plugin, el.createDiv(), keys);
+}
+
+/** 文字を打っている最中は横取りしない。Enter はボタン等にフォーカスがあればそのボタンに任せる */
+function busyTarget(key: string): boolean {
+  if (typingInField()) return true;
+  const tag = activeDocument.activeElement?.tagName ?? "";
+  return key === "Enter" && ["BUTTON", "A"].includes(tag);
 }
 
 export class HomeView extends ItemView {
@@ -175,6 +227,44 @@ export class HomeView extends ItemView {
 
   async onOpen(): Promise<void> {
     this.contentEl.addClass("vocab-view");
-    this.addChild(renderDashboard(this.plugin, this.contentEl));
+    this.addChild(renderDashboard(this.plugin, this.contentEl, true));
+    this.registerKeys();
+  }
+
+  /** このビューが前面にあるときだけ効くキー（修飾キーなし）。Obsidian のホットキーとは重ならない */
+  private registerKeys(): void {
+    const p = this.plugin;
+    const scope = new Scope(this.app.scope);
+    const bind = (keys: readonly string[], run: () => unknown) => {
+      for (const k of keys)
+        scope.register([], k, () => {
+          if (busyTarget(k)) return true;
+          void run();
+          return false;
+        });
+    };
+    bind(KEYS.start.keys, () => p.activateView(REVIEW_VIEW));
+    bind(KEYS.add.keys, () => p.openAddModal());
+    bind(KEYS.list.keys, () => p.activateView(LIST_VIEW));
+    bind(KEYS.search.keys, () => openSearch(p));
+    for (let n = 1; n <= 9; n++)
+      bind([String(n)], () => {
+        if (n <= p.deckCount()) pickDeck(p, n);
+      });
+    // ←→ で前後の単語帳（端では反対側へ）。他に使える単語帳が無ければ、増やせる単語帳があるときだけ案内する
+    const step = (dir: 1 | -1) => {
+      const n = adjacentDeck(p.activeDeck(), p.deckCount(), p.isPro, dir);
+      if (n) void p.setActiveDeck(n);
+      else if (p.deckCount() > 1) new Notice(t("home.deckLocked"));
+    };
+    bind(["ArrowRight"], () => step(1));
+    bind(["ArrowLeft"], () => step(-1));
+    // ? でキー操作の一覧（Shift の有無はキーボード配列で違うので問わない）
+    scope.register(null, "?", () => {
+      if (typingInField()) return true;
+      new KeysModal(this.app).open();
+      return false;
+    });
+    this.scope = scope;
   }
 }
