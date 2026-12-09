@@ -342,7 +342,8 @@ body.theme-light {
 mark.vocab-target {
   color: var(--vocab-orange); background: color-mix(in srgb, var(--vocab-orange) 13%, transparent);
   font-weight: 700; padding: 0 0.12em; border-radius: 4px;
-  text-decoration-line: underline; text-decoration-thickness: 2px; text-decoration-color: color-mix(in srgb, var(--vocab-orange) 70%, transparent); text-underline-offset: 0.2em;
+  /* 下線（text-decoration は古い Obsidian で効かないことがあるので影で描く） */
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--vocab-orange) 70%, transparent);
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
 .vocab-quiz-ask { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; color: var(--text-muted); font-size: var(--font-ui-small); margin-top: 6px; }
@@ -365,7 +366,7 @@ body.theme-light .vocab-cefr { --c-ink: color-mix(in srgb, var(--c) 75%, black);
 .vocab-flashcard.is-flipped .vocab-card-meaning { font-size: clamp(1.5rem, 5.6vw, 2.1rem); }
 .vocab-answer-example { display: grid; gap: 4px; justify-items: center; width: 100%; max-width: 34em; margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--vocab-hairline); }
 .vocab-answer-sentence { margin: 0; line-height: 1.55; user-select: text; text-wrap: pretty; }
-.vocab-answer-sentence mark.vocab-target { text-decoration: none; }
+.vocab-answer-sentence mark.vocab-target { box-shadow: none; }
 button.vocab-btn.vocab-redo-example { margin-top: 4px; background: transparent; box-shadow: none; color: var(--text-faint); font-size: var(--font-ui-smaller); min-height: 32px; }
 button.vocab-btn.vocab-redo-example:hover { color: var(--text-muted); background: var(--vocab-raise); }
 .vocab-rating-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 640px; width: 100%; margin: 0 auto; padding-bottom: env(safe-area-inset-bottom); }
@@ -400,7 +401,7 @@ button.vocab-btn.vocab-redo-example:hover { color: var(--text-muted); background
 .vocab-quiz-example-list { margin: 4px 0 0; padding-left: 1.4em; display: grid; gap: 10px; }
 .vocab-quiz-example-head { font-size: var(--font-ui-small); }
 .vocab-quiz-example-en { margin: 2px 0 0; line-height: 1.55; }
-.vocab-quiz-example-en mark.vocab-target, .vocab-notice-en mark.vocab-target { text-decoration: none; }
+.vocab-quiz-example-en mark.vocab-target, .vocab-notice-en mark.vocab-target { box-shadow: none; }
 .vocab-quiz-example-wait { color: var(--text-muted); font-size: var(--font-ui-small); }
 .vocab-quiz-example-wait::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 8px; background: var(--vocab-blue); vertical-align: 1px; animation: vocab-pulse 1.1s var(--vocab-ease) infinite; }
 /* 通知: 作成した例文 */
@@ -412,6 +413,7 @@ button.vocab-btn.vocab-redo-example:hover { color: var(--text-muted); background
 .vocab-key-status { font-size: var(--font-ui-small); color: var(--text-muted); padding: 2px 0 14px; line-height: 1.5; }
 .vocab-key-status.is-ok { color: var(--vocab-green); }
 .vocab-key-status.is-lost { color: var(--vocab-red); }
+.setting-item-description .vocab-key-status { padding: 4px 0 0; }
 
 /* ---------- モバイル ---------- */
 /* 下部ナビゲーションバーに隠れないよう余白を取る */

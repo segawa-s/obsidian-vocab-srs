@@ -1,4 +1,4 @@
-import { App, Notice, PluginSettingTab, Setting } from "obsidian";
+import { App, Notice, PluginSettingTab, Setting, SettingDefinition, SettingDefinitionItem, requireApiVersion } from "obsidian";
 import type VocabPlugin from "./main";
 import { AI_PRESETS, presetOf } from "./core/ai";
 import { LANGUAGES, Lang, setLanguage, t } from "./i18n";
@@ -84,6 +84,20 @@ export function aiSecretId(provider: string): string {
 }
 export const DATAMUSE_SECRET_ID = "vocab-srs-datamuse-key";
 
+/** 設定画面の 1 行。名前と説明は検索にも使い、build で入力欄などを付ける */
+interface Row {
+  name: string;
+  desc?: string | DocumentFragment;
+  build?: (s: Setting) => void;
+  /** 検索に出さない行（名前の無いボタン行など） */
+  searchable?: boolean;
+}
+/** 見出しの下にまとめる行。見出しが無ければ先頭にそのまま並べる */
+interface Section {
+  heading?: string;
+  rows: Row[];
+}
+
 export class VocabSettingTab extends PluginSettingTab {
   constructor(
     app: App,
@@ -92,204 +106,167 @@ export class VocabSettingTab extends PluginSettingTab {
     super(app, plugin);
   }
 
-  /** 単語帳の名前（変更可）と、2 以降を使うための Pro ライセンス */
-  private renderDecks(containerEl: HTMLElement): void {
-    const p = this.plugin;
-    new Setting(containerEl).setName(t("settings.headingDecks")).setDesc(t("settings.decksDesc")).setHeading();
-    p.settings.deckNames.forEach((name, i) => {
-      const n = i + 1;
-      const usable = p.deckUsable(n);
-      const row = new Setting(containerEl)
-        .setName(t("settings.deckN", { n }))
-        .setDesc(usable ? t("settings.deckWords", { n: p.deckWordCount(n) }) : t("settings.deckLocked"))
-        .addText((text) => {
-          text.setPlaceholder(String(n)).setValue(name);
-          text.inputEl.maxLength = 40;
-          text.onChange(async (v) => {
-            p.settings.deckNames[i] = v.trim();
-            await p.saveSettings();
-            p.notifyDecks();
-          });
-        });
-      if (deckRemovable(n, p.deckCount())) {
-        row.addExtraButton((b) =>
-          b
-            .setIcon("trash")
-            .setTooltip(t("decks.delete"))
-            .onClick(() => new DeckDeleteModal(this.app, p, n, () => this.display()).open()),
-        );
-      }
-      if (!usable) row.settingEl.addClass("vocab-deck-locked");
+  /**
+   * Obsidian 1.13 以降: 宣言的な設定（設定の検索に出る）。各行の中身は display() と同じ build を使う。
+   * 1.13 より前の Obsidian はこれを呼ばず、display() で描く。
+   */
+  getSettingDefinitions(): SettingDefinitionItem[] {
+    const toDef = (r: Row): SettingDefinition => ({
+      name: r.name,
+      desc: r.desc,
+      searchable: r.searchable ?? true,
+      render: (s: Setting) => {
+        applyRow(s, r);
+      },
     });
-    if (p.isPro) {
-      new Setting(containerEl).addButton((b) =>
-        b.setButtonText(t("settings.deckAdd")).onClick(async () => {
-          await p.addDeck();
-          this.display();
-        }),
-      );
+    const items: SettingDefinitionItem[] = [];
+    for (const sec of this.sections()) {
+      if (sec.heading) items.push({ type: "group", heading: sec.heading, items: sec.rows.map(toDef) });
+      else items.push(...sec.rows.map(toDef));
     }
-
-    const lic = new Setting(containerEl).setName(t("settings.license"));
-    const status = () => {
-      lic.descEl.empty();
-      if (p.license) lic.descEl.setText(t("settings.licenseActive", { id: p.license.id }));
-      else if (PRO_URL) {
-        lic.descEl.appendText(t("settings.licenseDesc") + " ");
-        lic.descEl.createEl("a", { text: t("settings.licenseGet"), href: PRO_URL });
-      } else lic.descEl.setText(t("settings.licenseSoon"));
-    };
-    status();
-    lic.addText((text) => {
-      text.setPlaceholder("VSRS1.…").setValue(p.settings.licenseKey);
-      text.inputEl.spellcheck = false;
-      text.inputEl.addClass("vocab-license-input");
-      text.onChange(async (v) => {
-        p.settings.licenseKey = v.trim();
-        await p.saveSettings();
-        const was = p.isPro;
-        const ok = await p.refreshLicense();
-        if (v.trim() && !ok) {
-          lic.descEl.setText(t("settings.licenseInvalid"));
-          lic.descEl.addClass("mod-warning");
-        } else lic.descEl.removeClass("mod-warning");
-        if (ok !== was) {
-          if (ok) new Notice(t("settings.licenseThanks"));
-          p.notifyDecks();
-          this.display();
-        } else if (ok || !v.trim()) status();
-      });
-    });
+    return items;
   }
 
+  /** 1.13 より前の Obsidian 用（同じ行を手で並べる） */
   display(): void {
     const { containerEl } = this;
-    const p = this.plugin;
     containerEl.empty();
-
-    new Setting(containerEl)
-      .setName(t("settings.language"))
-      .setDesc(t("settings.languageDesc"))
-      .addDropdown((d) => {
-        for (const l of LANGUAGES) d.addOption(l.id, l.label);
-        d.setValue(p.settings.uiLanguage).onChange(async (v) => {
-          p.settings.uiLanguage = v as Lang;
-          setLanguage(v as Lang);
-          await p.saveSettings();
-          this.display();
-          await p.refreshViews();
-        });
-      });
-
-    new Setting(containerEl).setName(t("settings.folder")).setDesc(t("settings.folderDesc")).addText((text) =>
-      text.setValue(p.settings.folder).onChange(async (v) => {
-        p.settings.folder = v.trim().replace(/\/+$/, "") || "Vocabulary";
-        await p.saveSettings();
-        await p.syncGraphHiding();
-      }),
-    );
-    new Setting(containerEl)
-      .setName(t("settings.hideFromGraph"))
-      .setDesc(t("settings.hideFromGraphDesc"))
-      .addToggle((tg) =>
-        tg.setValue(p.settings.hideFromGraph).onChange(async (v) => {
-          p.settings.hideFromGraph = v;
-          await p.saveSettings();
-          if (!(await p.syncGraphHiding()) && v) new Notice(t("settings.hideFromGraphUnavailable"));
-        }),
-      );
-
-    new Setting(containerEl).setName(t("settings.headingDictionary")).setHeading();
-    new Setting(containerEl)
-      .setName(t("settings.englishFallback"))
-      .setDesc(t("settings.englishFallbackDesc"))
-      .addToggle((tg) =>
-        tg.setValue(p.settings.useEnglishFallback).onChange(async (v) => {
-          p.settings.useEnglishFallback = v;
-          await p.saveSettings();
-        }),
-      );
-
-    new Setting(containerEl).setName(t("settings.headingAi")).setHeading();
-    const pre = presetOf(p.settings.aiProvider);
-    const intro = createFragment();
-    intro.append(t("settings.aiIntro1"));
-    intro.createEl("br");
-    intro.append(t("settings.aiIntro2"));
-    new Setting(containerEl)
-      .setName(t("settings.aiProvider"))
-      .setDesc(intro)
-      .addDropdown((d) => {
-        for (const x of AI_PRESETS) d.addOption(x.id, x.name);
-        d.setValue(pre.id).onChange(async (v) => {
-          p.settings.aiProvider = v;
-          await p.saveSettings();
-          this.display();
-        });
-      });
-
-    const setEndpoint = async (patch: Partial<{ baseUrl: string; model: string }>) => {
-      p.settings.aiConfigs[pre.id] = { ...(p.settings.aiConfigs[pre.id] ?? { baseUrl: "", model: "" }), ...patch };
-      await p.saveSettings();
-      renderStatus();
-    };
-    if (pre.format === "openai")
-      new Setting(containerEl)
-        .setName(t("settings.apiUrl"))
-        .setDesc(pre.baseUrl ? t("settings.apiUrlDescDefault", { url: pre.baseUrl }) : t("settings.apiUrlDescExample"))
-        .addText((text) =>
-          text
-            .setPlaceholder(pre.baseUrl || "https://…")
-            .setValue(p.settings.aiConfigs[pre.id]?.baseUrl ?? "")
-            .onChange((v) => void setEndpoint({ baseUrl: v.trim() })),
-        );
-    new Setting(containerEl)
-      .setName(t("settings.model"))
-      .setDesc(pre.model ? t("settings.modelDescDefault", { model: pre.model }) : t("settings.modelDescNone"))
-      .addText((text) =>
-        text
-          .setPlaceholder(pre.model || t("settings.modelPlaceholder"))
-          .setValue(p.settings.aiConfigs[pre.id]?.model ?? "")
-          .onChange((v) => void setEndpoint({ model: v.trim() })),
-      );
-
-    const keyDesc = createFragment();
-    keyDesc.append(pre.note);
-    if (pre.id === "gemini") {
-      keyDesc.createEl("br");
-      keyDesc.append(t("settings.geminiKeyTip"));
+    for (const sec of this.sections()) {
+      if (sec.heading) new Setting(containerEl).setName(sec.heading).setHeading();
+      for (const r of sec.rows) applyRow(new Setting(containerEl), r);
     }
-    new Setting(containerEl)
-      .setName(t(pre.needsKey ? "settings.apiKey" : "settings.apiKeyOptional", { name: pre.name }))
-      .setDesc(keyDesc)
-      .addText((text) => {
-        text.inputEl.type = "password";
-        text.setPlaceholder(p.getAiKey(pre.id) ? t("settings.keyPlaceholderSaved") : t("settings.keyPlaceholderEmpty"));
-        text.onChange(async (v) => {
-          await p.setAiKey(pre.id, v.trim());
-          renderStatus();
-        });
-      })
-      .addButton((b) =>
-        b.setButtonText(t("settings.testConnection")).onClick(async () => {
-          b.setDisabled(true);
-          b.setButtonText(t("settings.testing"));
-          const msg = await p.testAI();
-          new Notice(msg, 10000);
-          b.setDisabled(false);
-          b.setButtonText(t("settings.testConnection"));
-        }),
-      )
-      .addButton((b) =>
-        b.setButtonText(t("settings.delete")).onClick(async () => {
-          await p.setAiKey(pre.id, "");
-          new Notice(t("settings.keyDeleted", { name: pre.name }));
-          this.display();
-        }),
-      );
-    // 保存状態（入力欄はキーを表示しないため、保存されているかをここで示す）
-    const statusEl = containerEl.createDiv({ cls: "vocab-key-status" });
+  }
+
+  /** 設定を変えて行の構成が変わったときに描き直す */
+  private refresh(): void {
+    if (requireApiVersion("1.13.0")) this.update();
+    else this.display();
+  }
+
+  private sections(): Section[] {
+    const p = this.plugin;
+    return [
+      { rows: this.generalRows() },
+      {
+        heading: t("settings.headingDictionary"),
+        rows: [
+          {
+            name: t("settings.englishFallback"),
+            desc: t("settings.englishFallbackDesc"),
+            build: (s) =>
+              s.addToggle((tg) =>
+                tg.setValue(p.settings.useEnglishFallback).onChange(async (v) => {
+                  p.settings.useEnglishFallback = v;
+                  await p.saveSettings();
+                }),
+              ),
+          },
+        ],
+      },
+      { heading: t("settings.headingAi"), rows: this.aiRows() },
+      {
+        heading: t("settings.headingCandidates"),
+        rows: [
+          {
+            name: t("settings.defaultChecked"),
+            build: (s) =>
+              s.addSlider((sl) =>
+                sl
+                  .setLimits(1, 10, 1)
+                  .setValue(p.settings.defaultCheckedPerPos)
+                  .onChange(async (v) => {
+                    p.settings.defaultCheckedPerPos = v;
+                    await p.saveSettings();
+                  }),
+              ),
+          },
+        ],
+      },
+      {
+        heading: t("settings.headingSuggest"),
+        rows: [
+          {
+            name: t("settings.onlineSuggest"),
+            desc: t("settings.onlineSuggestDesc"),
+            build: (s) =>
+              s.addToggle((tg) =>
+                tg.setValue(p.settings.onlineSuggest).onChange(async (v) => {
+                  p.settings.onlineSuggest = v;
+                  await p.saveSettings();
+                }),
+              ),
+          },
+          {
+            name: t("settings.datamuseKey"),
+            desc: t("settings.datamuseKeyDesc"),
+            build: (s) =>
+              s.addText((text) => {
+                text.inputEl.type = "password";
+                text.setPlaceholder(p.getDatamuseKey() ? t("settings.datamuseSet") : t("settings.datamuseUnset"));
+                text.onChange(async (v) => {
+                  await p.setDatamuseKey(v.trim());
+                });
+              }),
+          },
+        ],
+      },
+      { heading: t("settings.headingDecks"), rows: this.deckRows() },
+      { heading: t("settings.headingStudy"), rows: this.studyRows() },
+    ];
+  }
+
+  private generalRows(): Row[] {
+    const p = this.plugin;
+    return [
+      {
+        name: t("settings.language"),
+        desc: t("settings.languageDesc"),
+        build: (s) =>
+          s.addDropdown((d) => {
+            for (const l of LANGUAGES) d.addOption(l.id, l.label);
+            d.setValue(p.settings.uiLanguage).onChange(async (v) => {
+              p.settings.uiLanguage = v as Lang;
+              setLanguage(v as Lang);
+              await p.saveSettings();
+              this.refresh();
+              await p.refreshViews();
+            });
+          }),
+      },
+      {
+        name: t("settings.folder"),
+        desc: t("settings.folderDesc"),
+        build: (s) =>
+          s.addText((text) =>
+            text.setValue(p.settings.folder).onChange(async (v) => {
+              p.settings.folder = v.trim().replace(/\/+$/, "") || "Vocabulary";
+              await p.saveSettings();
+              await p.syncGraphHiding();
+            }),
+          ),
+      },
+      {
+        name: t("settings.hideFromGraph"),
+        desc: t("settings.hideFromGraphDesc"),
+        build: (s) =>
+          s.addToggle((tg) =>
+            tg.setValue(p.settings.hideFromGraph).onChange(async (v) => {
+              p.settings.hideFromGraph = v;
+              await p.saveSettings();
+              if (!(await p.syncGraphHiding()) && v) new Notice(t("settings.hideFromGraphUnavailable"));
+            }),
+          ),
+      },
+    ];
+  }
+
+  private aiRows(): Row[] {
+    const p = this.plugin;
+    const pre = presetOf(p.settings.aiProvider);
+    // 保存状態（入力欄はキーを表示しないため、キーの行の説明の下に示す）
+    let statusEl: HTMLElement | null = null;
     const renderStatus = () => {
+      if (!statusEl) return;
       const key = p.getAiKey(pre.id);
       const where = p.settings.geminiKeyStorage === "data" || !p.hasSecretStorage() ? t("settings.whereData") : t("settings.whereDevice");
       const ready = !!p.aiConfig();
@@ -312,133 +289,309 @@ export class VocabSettingTab extends PluginSettingTab {
         statusEl.setText(t("settings.statusNoKey"));
       } else statusEl.setText(t("settings.statusNone"));
     };
-    renderStatus();
+    const setEndpoint = async (patch: Partial<{ baseUrl: string; model: string }>) => {
+      p.settings.aiConfigs[pre.id] = { ...(p.settings.aiConfigs[pre.id] ?? { baseUrl: "", model: "" }), ...patch };
+      await p.saveSettings();
+      renderStatus();
+    };
 
-    if (p.hasSecretStorage()) {
-      new Setting(containerEl)
-        .setName(t("settings.keyStorage"))
-        .setDesc(t("settings.keyStorageDesc"))
-        .addDropdown((d) =>
-          d
-            .addOption("secret", t("settings.keyStorageSecret"))
-            .addOption("data", t("settings.keyStorageData"))
-            .setValue(p.settings.geminiKeyStorage)
-            .onChange(async (v) => {
-              await p.setKeyStorage(v as "secret" | "data");
-              renderStatus();
-            }),
-        );
+    const intro = createFragment();
+    intro.append(t("settings.aiIntro1"));
+    intro.createEl("br");
+    intro.append(t("settings.aiIntro2"));
+    const keyDesc = createFragment();
+    keyDesc.append(pre.note);
+    if (pre.id === "gemini") {
+      keyDesc.createEl("br");
+      keyDesc.append(t("settings.geminiKeyTip"));
     }
-    new Setting(containerEl).setName(t("settings.maxTranslate")).setDesc(t("settings.maxTranslateDesc")).addSlider((s) =>
-      s
-        .setLimits(3, 30, 1)
-        .setValue(p.settings.maxTranslate)
-        .onChange(async (v) => {
-          p.settings.maxTranslate = v;
-          await p.saveSettings();
-        }),
-    );
 
-    new Setting(containerEl).setName(t("settings.headingCandidates")).setHeading();
-    new Setting(containerEl).setName(t("settings.defaultChecked")).addSlider((s) =>
-      s
-        .setLimits(1, 10, 1)
-        .setValue(p.settings.defaultCheckedPerPos)
-        .onChange(async (v) => {
-          p.settings.defaultCheckedPerPos = v;
-          await p.saveSettings();
-        }),
-    );
-
-    new Setting(containerEl).setName(t("settings.headingSuggest")).setHeading();
-    new Setting(containerEl).setName(t("settings.onlineSuggest")).setDesc(t("settings.onlineSuggestDesc")).addToggle((tg) =>
-      tg.setValue(p.settings.onlineSuggest).onChange(async (v) => {
-        p.settings.onlineSuggest = v;
-        await p.saveSettings();
-      }),
-    );
-    new Setting(containerEl).setName(t("settings.datamuseKey")).setDesc(t("settings.datamuseKeyDesc")).addText((text) => {
-      text.inputEl.type = "password";
-      text.setPlaceholder(p.getDatamuseKey() ? t("settings.datamuseSet") : t("settings.datamuseUnset"));
-      text.onChange(async (v) => {
-        await p.setDatamuseKey(v.trim());
-      });
-    });
-
-    this.renderDecks(containerEl);
-
-    new Setting(containerEl).setName(t("settings.headingStudy")).setHeading();
-    new Setting(containerEl).setName(t("settings.newPerDay")).addText((text) => {
-      text.inputEl.type = "number";
-      text.setValue(String(p.settings.newPerDay)).onChange(async (v) => {
-        const n = Number(v);
-        if (Number.isFinite(n) && n >= 0) {
-          p.settings.newPerDay = Math.floor(n);
-          await p.saveSettings();
-        }
-      });
-    });
-    new Setting(containerEl)
-      .setName(t("settings.reviewLimit"))
-      .setDesc(t("settings.reviewLimitDesc"))
-      .addText((text) => {
-        text.inputEl.type = "number";
-        text.setValue(String(p.settings.reviewLimit)).onChange(async (v) => {
-          const n = Number(v);
-          if (Number.isFinite(n) && n >= 0) {
-            p.settings.reviewLimit = Math.floor(n);
-            await p.saveSettings();
-          }
-        });
-      });
-    new Setting(containerEl).setName(t("settings.retention")).setDesc(t("settings.retentionDesc")).addSlider((s) =>
-      s
-        .setLimits(0.7, 0.97, 0.01)
-        .setValue(p.settings.desiredRetention)
-        .onChange(async (v) => {
-          p.settings.desiredRetention = v;
-          await p.saveSettings();
-          p.reviews.invalidate();
-        }),
-    );
-    new Setting(containerEl)
-      .setName(t("settings.quizFormat"))
-      .setDesc(t("settings.quizFormatDesc"))
-      .addDropdown((d) =>
-        d
-          .addOption("word", t("settings.quizWord"))
-          .addOption("example", t("settings.quizExample"))
-          .setValue(p.settings.exampleQuiz ? "example" : "word")
-          .onChange(async (v) => {
-            p.settings.exampleQuiz = v === "example";
-            await p.saveSettings();
-            this.display();
+    const rows: Row[] = [
+      {
+        name: t("settings.aiProvider"),
+        desc: intro,
+        build: (s) =>
+          s.addDropdown((d) => {
+            for (const x of AI_PRESETS) d.addOption(x.id, x.name);
+            d.setValue(pre.id).onChange(async (v) => {
+              p.settings.aiProvider = v;
+              await p.saveSettings();
+              this.refresh();
+            });
           }),
-      );
-    const missing = p.missingExampleCount();
-    new Setting(containerEl)
-      .setName(t("settings.generateExamples"))
-      .setDesc(t("settings.generateExamplesDesc", { missing, calls: Math.ceil(missing / 10), folder: p.settings.folder }))
-      .addButton((b) =>
-        b
-          .setButtonText(t("settings.generate"))
-          .setDisabled(!missing)
-          .onClick(async () => {
-            b.setDisabled(true);
-            await p.generateAllExamples();
-            this.display();
-          }),
-      );
-    new Setting(containerEl)
-      .setName(t("settings.showExampleOnFront"))
-      .setDesc(t("settings.showExampleOnFrontDesc"))
-      .addToggle((tg) =>
-        tg.setValue(p.settings.showExampleOnFront).onChange(async (v) => {
-          p.settings.showExampleOnFront = v;
-          await p.saveSettings();
-        }),
-      );
-
-    new Setting(containerEl).setName(t("settings.deviceId")).setDesc(t("settings.deviceIdDesc", { folder: p.settings.folder, id: p.deviceId }));
+      },
+    ];
+    if (pre.format === "openai")
+      rows.push({
+        name: t("settings.apiUrl"),
+        desc: pre.baseUrl ? t("settings.apiUrlDescDefault", { url: pre.baseUrl }) : t("settings.apiUrlDescExample"),
+        build: (s) =>
+          s.addText((text) =>
+            text
+              .setPlaceholder(pre.baseUrl || "https://…")
+              .setValue(p.settings.aiConfigs[pre.id]?.baseUrl ?? "")
+              .onChange((v) => void setEndpoint({ baseUrl: v.trim() })),
+          ),
+      });
+    rows.push(
+      {
+        name: t("settings.model"),
+        desc: pre.model ? t("settings.modelDescDefault", { model: pre.model }) : t("settings.modelDescNone"),
+        build: (s) =>
+          s.addText((text) =>
+            text
+              .setPlaceholder(pre.model || t("settings.modelPlaceholder"))
+              .setValue(p.settings.aiConfigs[pre.id]?.model ?? "")
+              .onChange((v) => void setEndpoint({ model: v.trim() })),
+          ),
+      },
+      {
+        name: t(pre.needsKey ? "settings.apiKey" : "settings.apiKeyOptional", { name: pre.name }),
+        desc: keyDesc,
+        build: (s) => {
+          s.addText((text) => {
+            text.inputEl.type = "password";
+            text.setPlaceholder(p.getAiKey(pre.id) ? t("settings.keyPlaceholderSaved") : t("settings.keyPlaceholderEmpty"));
+            text.onChange(async (v) => {
+              await p.setAiKey(pre.id, v.trim());
+              renderStatus();
+            });
+          })
+            .addButton((b) =>
+              b.setButtonText(t("settings.testConnection")).onClick(async () => {
+                b.setDisabled(true);
+                b.setButtonText(t("settings.testing"));
+                const msg = await p.testAI();
+                new Notice(msg, 10000);
+                b.setDisabled(false);
+                b.setButtonText(t("settings.testConnection"));
+              }),
+            )
+            .addButton((b) =>
+              b.setButtonText(t("settings.delete")).onClick(async () => {
+                await p.setAiKey(pre.id, "");
+                new Notice(t("settings.keyDeleted", { name: pre.name }));
+                this.refresh();
+              }),
+            );
+          statusEl = s.descEl.createDiv({ cls: "vocab-key-status" });
+          renderStatus();
+        },
+      },
+    );
+    if (p.hasSecretStorage())
+      rows.push({
+        name: t("settings.keyStorage"),
+        desc: t("settings.keyStorageDesc"),
+        build: (s) =>
+          s.addDropdown((d) =>
+            d
+              .addOption("secret", t("settings.keyStorageSecret"))
+              .addOption("data", t("settings.keyStorageData"))
+              .setValue(p.settings.geminiKeyStorage)
+              .onChange(async (v) => {
+                await p.setKeyStorage(v as "secret" | "data");
+                renderStatus();
+              }),
+          ),
+      });
+    rows.push({
+      name: t("settings.maxTranslate"),
+      desc: t("settings.maxTranslateDesc"),
+      build: (s) =>
+        s.addSlider((sl) =>
+          sl
+            .setLimits(3, 30, 1)
+            .setValue(p.settings.maxTranslate)
+            .onChange(async (v) => {
+              p.settings.maxTranslate = v;
+              await p.saveSettings();
+            }),
+        ),
+    });
+    return rows;
   }
+
+  /** 単語帳の名前（変更可）と、2 以降を使うための Pro ライセンス */
+  private deckRows(): Row[] {
+    const p = this.plugin;
+    const rows: Row[] = [{ name: "", desc: t("settings.decksDesc") }];
+    p.settings.deckNames.forEach((name, i) => {
+      const n = i + 1;
+      const usable = p.deckUsable(n);
+      rows.push({
+        name: t("settings.deckN", { n }),
+        desc: usable ? t("settings.deckWords", { n: p.deckWordCount(n) }) : t("settings.deckLocked"),
+        build: (s) => {
+          s.addText((text) => {
+            text.setPlaceholder(String(n)).setValue(name);
+            text.inputEl.maxLength = 40;
+            text.onChange(async (v) => {
+              p.settings.deckNames[i] = v.trim();
+              await p.saveSettings();
+              p.notifyDecks();
+            });
+          });
+          if (deckRemovable(n, p.deckCount())) {
+            s.addExtraButton((b) =>
+              b
+                .setIcon("trash")
+                .setTooltip(t("decks.delete"))
+                .onClick(() => new DeckDeleteModal(this.app, p, n, () => this.refresh()).open()),
+            );
+          }
+          if (!usable) s.settingEl.addClass("vocab-deck-locked");
+        },
+      });
+    });
+    if (p.isPro)
+      rows.push({
+        name: "",
+        searchable: false,
+        build: (s) =>
+          s.addButton((b) =>
+            b.setButtonText(t("settings.deckAdd")).onClick(async () => {
+              await p.addDeck();
+              this.refresh();
+            }),
+          ),
+      });
+
+    rows.push({
+      name: t("settings.license"),
+      build: (lic) => {
+        const status = () => {
+          lic.descEl.empty();
+          if (p.license) lic.descEl.setText(t("settings.licenseActive", { id: p.license.id }));
+          else if (PRO_URL) {
+            lic.descEl.appendText(t("settings.licenseDesc") + " ");
+            lic.descEl.createEl("a", { text: t("settings.licenseGet"), href: PRO_URL });
+          } else lic.descEl.setText(t("settings.licenseSoon"));
+        };
+        status();
+        lic.addText((text) => {
+          text.setPlaceholder("VSRS1.…").setValue(p.settings.licenseKey);
+          text.inputEl.spellcheck = false;
+          text.inputEl.addClass("vocab-license-input");
+          text.onChange(async (v) => {
+            p.settings.licenseKey = v.trim();
+            await p.saveSettings();
+            const was = p.isPro;
+            const ok = await p.refreshLicense();
+            if (v.trim() && !ok) {
+              lic.descEl.setText(t("settings.licenseInvalid"));
+              lic.descEl.addClass("mod-warning");
+            } else lic.descEl.removeClass("mod-warning");
+            if (ok !== was) {
+              if (ok) new Notice(t("settings.licenseThanks"));
+              p.notifyDecks();
+              this.refresh();
+            } else if (ok || !v.trim()) status();
+          });
+        });
+      },
+    });
+    return rows;
+  }
+
+  private studyRows(): Row[] {
+    const p = this.plugin;
+    const missing = p.missingExampleCount();
+    return [
+      {
+        name: t("settings.newPerDay"),
+        build: (s) =>
+          s.addText((text) => {
+            text.inputEl.type = "number";
+            text.setValue(String(p.settings.newPerDay)).onChange(async (v) => {
+              const n = Number(v);
+              if (Number.isFinite(n) && n >= 0) {
+                p.settings.newPerDay = Math.floor(n);
+                await p.saveSettings();
+              }
+            });
+          }),
+      },
+      {
+        name: t("settings.reviewLimit"),
+        desc: t("settings.reviewLimitDesc"),
+        build: (s) =>
+          s.addText((text) => {
+            text.inputEl.type = "number";
+            text.setValue(String(p.settings.reviewLimit)).onChange(async (v) => {
+              const n = Number(v);
+              if (Number.isFinite(n) && n >= 0) {
+                p.settings.reviewLimit = Math.floor(n);
+                await p.saveSettings();
+              }
+            });
+          }),
+      },
+      {
+        name: t("settings.retention"),
+        desc: t("settings.retentionDesc"),
+        build: (s) =>
+          s.addSlider((sl) =>
+            sl
+              .setLimits(0.7, 0.97, 0.01)
+              .setValue(p.settings.desiredRetention)
+              .onChange(async (v) => {
+                p.settings.desiredRetention = v;
+                await p.saveSettings();
+                p.reviews.invalidate();
+              }),
+          ),
+      },
+      {
+        name: t("settings.quizFormat"),
+        desc: t("settings.quizFormatDesc"),
+        build: (s) =>
+          s.addDropdown((d) =>
+            d
+              .addOption("word", t("settings.quizWord"))
+              .addOption("example", t("settings.quizExample"))
+              .setValue(p.settings.exampleQuiz ? "example" : "word")
+              .onChange(async (v) => {
+                p.settings.exampleQuiz = v === "example";
+                await p.saveSettings();
+                this.refresh();
+              }),
+          ),
+      },
+      {
+        name: t("settings.generateExamples"),
+        desc: t("settings.generateExamplesDesc", { missing, calls: Math.ceil(missing / 10), folder: p.settings.folder }),
+        build: (s) =>
+          s.addButton((b) =>
+            b
+              .setButtonText(t("settings.generate"))
+              .setDisabled(!missing)
+              .onClick(async () => {
+                b.setDisabled(true);
+                await p.generateAllExamples();
+                this.refresh();
+              }),
+          ),
+      },
+      {
+        name: t("settings.showExampleOnFront"),
+        desc: t("settings.showExampleOnFrontDesc"),
+        build: (s) =>
+          s.addToggle((tg) =>
+            tg.setValue(p.settings.showExampleOnFront).onChange(async (v) => {
+              p.settings.showExampleOnFront = v;
+              await p.saveSettings();
+            }),
+          ),
+      },
+      { name: t("settings.deviceId"), desc: t("settings.deviceIdDesc", { folder: p.settings.folder, id: p.deviceId }) },
+    ];
+  }
+}
+
+/** 行に名前・説明を入れ、入力欄などを付ける（両方の描き方で共通） */
+function applyRow(s: Setting, r: Row): void {
+  s.setName(r.name);
+  if (r.desc !== undefined) s.setDesc(r.desc);
+  r.build?.(s);
 }
