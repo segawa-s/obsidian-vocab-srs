@@ -153,13 +153,14 @@ export class VocabSettingTab extends PluginSettingTab {
           {
             name: t("settings.englishFallback"),
             desc: t("settings.englishFallbackDesc"),
-            build: (s) =>
+            build: (s) => {
               s.addToggle((tg) =>
                 tg.setValue(p.settings.useEnglishFallback).onChange(async (v) => {
                   p.settings.useEnglishFallback = v;
                   await p.saveSettings();
                 }),
-              ),
+              );
+            },
           },
         ],
       },
@@ -169,7 +170,7 @@ export class VocabSettingTab extends PluginSettingTab {
         rows: [
           {
             name: t("settings.defaultChecked"),
-            build: (s) =>
+            build: (s) => {
               s.addSlider((sl) =>
                 sl
                   .setLimits(1, 10, 1)
@@ -178,7 +179,8 @@ export class VocabSettingTab extends PluginSettingTab {
                     p.settings.defaultCheckedPerPos = v;
                     await p.saveSettings();
                   }),
-              ),
+              );
+            },
           },
         ],
       },
@@ -188,25 +190,27 @@ export class VocabSettingTab extends PluginSettingTab {
           {
             name: t("settings.onlineSuggest"),
             desc: t("settings.onlineSuggestDesc"),
-            build: (s) =>
+            build: (s) => {
               s.addToggle((tg) =>
                 tg.setValue(p.settings.onlineSuggest).onChange(async (v) => {
                   p.settings.onlineSuggest = v;
                   await p.saveSettings();
                 }),
-              ),
+              );
+            },
           },
           {
             name: t("settings.datamuseKey"),
             desc: t("settings.datamuseKeyDesc"),
-            build: (s) =>
+            build: (s) => {
               s.addText((text) => {
                 text.inputEl.type = "password";
                 text.setPlaceholder(p.getDatamuseKey() ? t("settings.datamuseSet") : t("settings.datamuseUnset"));
                 text.onChange(async (v) => {
                   await p.setDatamuseKey(v.trim());
                 });
-              }),
+              });
+            },
           },
         ],
       },
@@ -221,7 +225,7 @@ export class VocabSettingTab extends PluginSettingTab {
       {
         name: t("settings.language"),
         desc: t("settings.languageDesc"),
-        build: (s) =>
+        build: (s) => {
           s.addDropdown((d) => {
             for (const l of LANGUAGES) d.addOption(l.id, l.label);
             d.setValue(p.settings.uiLanguage).onChange(async (v) => {
@@ -231,31 +235,34 @@ export class VocabSettingTab extends PluginSettingTab {
               this.refresh();
               await p.refreshViews();
             });
-          }),
+          });
+        },
       },
       {
         name: t("settings.folder"),
         desc: t("settings.folderDesc"),
-        build: (s) =>
+        build: (s) => {
           s.addText((text) =>
             text.setValue(p.settings.folder).onChange(async (v) => {
               p.settings.folder = v.trim().replace(/\/+$/, "") || "Vocabulary";
               await p.saveSettings();
               await p.syncGraphHiding();
             }),
-          ),
+          );
+        },
       },
       {
         name: t("settings.hideFromGraph"),
         desc: t("settings.hideFromGraphDesc"),
-        build: (s) =>
+        build: (s) => {
           s.addToggle((tg) =>
             tg.setValue(p.settings.hideFromGraph).onChange(async (v) => {
               p.settings.hideFromGraph = v;
               await p.saveSettings();
               if (!(await p.syncGraphHiding()) && v) new Notice(t("settings.hideFromGraphUnavailable"));
             }),
-          ),
+          );
+        },
       },
     ];
   }
@@ -310,7 +317,7 @@ export class VocabSettingTab extends PluginSettingTab {
       {
         name: t("settings.aiProvider"),
         desc: intro,
-        build: (s) =>
+        build: (s) => {
           s.addDropdown((d) => {
             for (const x of AI_PRESETS) d.addOption(x.id, x.name);
             d.setValue(pre.id).onChange(async (v) => {
@@ -318,32 +325,35 @@ export class VocabSettingTab extends PluginSettingTab {
               await p.saveSettings();
               this.refresh();
             });
-          }),
+          });
+        },
       },
     ];
     if (pre.format === "openai")
       rows.push({
         name: t("settings.apiUrl"),
         desc: pre.baseUrl ? t("settings.apiUrlDescDefault", { url: pre.baseUrl }) : t("settings.apiUrlDescExample"),
-        build: (s) =>
+        build: (s) => {
           s.addText((text) =>
             text
               .setPlaceholder(pre.baseUrl || "https://…")
               .setValue(p.settings.aiConfigs[pre.id]?.baseUrl ?? "")
               .onChange((v) => void setEndpoint({ baseUrl: v.trim() })),
-          ),
+          );
+        },
       });
     rows.push(
       {
         name: t("settings.model"),
         desc: pre.model ? t("settings.modelDescDefault", { model: pre.model }) : t("settings.modelDescNone"),
-        build: (s) =>
+        build: (s) => {
           s.addText((text) =>
             text
               .setPlaceholder(pre.model || t("settings.modelPlaceholder"))
               .setValue(p.settings.aiConfigs[pre.id]?.model ?? "")
               .onChange((v) => void setEndpoint({ model: v.trim() })),
-          ),
+          );
+        },
       },
       {
         name: t(pre.needsKey ? "settings.apiKey" : "settings.apiKeyOptional", { name: pre.name }),
@@ -383,7 +393,7 @@ export class VocabSettingTab extends PluginSettingTab {
       rows.push({
         name: t("settings.keyStorage"),
         desc: t("settings.keyStorageDesc"),
-        build: (s) =>
+        build: (s) => {
           s.addDropdown((d) =>
             d
               .addOption("secret", t("settings.keyStorageSecret"))
@@ -393,12 +403,13 @@ export class VocabSettingTab extends PluginSettingTab {
                 await p.setKeyStorage(v as "secret" | "data");
                 renderStatus();
               }),
-          ),
+          );
+        },
       });
     rows.push({
       name: t("settings.maxTranslate"),
       desc: t("settings.maxTranslateDesc"),
-      build: (s) =>
+      build: (s) => {
         s.addSlider((sl) =>
           sl
             .setLimits(3, 30, 1)
@@ -407,7 +418,8 @@ export class VocabSettingTab extends PluginSettingTab {
               p.settings.maxTranslate = v;
               await p.saveSettings();
             }),
-        ),
+        );
+      },
     });
     return rows;
   }
@@ -448,13 +460,14 @@ export class VocabSettingTab extends PluginSettingTab {
       rows.push({
         name: "",
         searchable: false,
-        build: (s) =>
+        build: (s) => {
           s.addButton((b) =>
             b.setButtonText(t("settings.deckAdd")).onClick(async () => {
               await p.addDeck();
               this.refresh();
             }),
-          ),
+          );
+        },
       });
 
     rows.push({
@@ -500,7 +513,7 @@ export class VocabSettingTab extends PluginSettingTab {
     return [
       {
         name: t("settings.newPerDay"),
-        build: (s) =>
+        build: (s) => {
           s.addText((text) => {
             text.inputEl.type = "number";
             text.setValue(String(p.settings.newPerDay)).onChange(async (v) => {
@@ -510,12 +523,13 @@ export class VocabSettingTab extends PluginSettingTab {
                 await p.saveSettings();
               }
             });
-          }),
+          });
+        },
       },
       {
         name: t("settings.reviewLimit"),
         desc: t("settings.reviewLimitDesc"),
-        build: (s) =>
+        build: (s) => {
           s.addText((text) => {
             text.inputEl.type = "number";
             text.setValue(String(p.settings.reviewLimit)).onChange(async (v) => {
@@ -525,12 +539,13 @@ export class VocabSettingTab extends PluginSettingTab {
                 await p.saveSettings();
               }
             });
-          }),
+          });
+        },
       },
       {
         name: t("settings.retention"),
         desc: t("settings.retentionDesc"),
-        build: (s) =>
+        build: (s) => {
           s.addSlider((sl) =>
             sl
               .setLimits(0.7, 0.97, 0.01)
@@ -540,12 +555,13 @@ export class VocabSettingTab extends PluginSettingTab {
                 await p.saveSettings();
                 p.reviews.invalidate();
               }),
-          ),
+          );
+        },
       },
       {
         name: t("settings.quizFormat"),
         desc: t("settings.quizFormatDesc"),
-        build: (s) =>
+        build: (s) => {
           s.addDropdown((d) =>
             d
               .addOption("word", t("settings.quizWord"))
@@ -556,12 +572,13 @@ export class VocabSettingTab extends PluginSettingTab {
                 await p.saveSettings();
                 this.refresh();
               }),
-          ),
+          );
+        },
       },
       {
         name: t("settings.generateExamples"),
         desc: t("settings.generateExamplesDesc", { missing, calls: Math.ceil(missing / 10), folder: p.settings.folder }),
-        build: (s) =>
+        build: (s) => {
           s.addButton((b) =>
             b
               .setButtonText(t("settings.generate"))
@@ -571,18 +588,20 @@ export class VocabSettingTab extends PluginSettingTab {
                 await p.generateAllExamples();
                 this.refresh();
               }),
-          ),
+          );
+        },
       },
       {
         name: t("settings.showExampleOnFront"),
         desc: t("settings.showExampleOnFrontDesc"),
-        build: (s) =>
+        build: (s) => {
           s.addToggle((tg) =>
             tg.setValue(p.settings.showExampleOnFront).onChange(async (v) => {
               p.settings.showExampleOnFront = v;
               await p.saveSettings();
             }),
-          ),
+          );
+        },
       },
       { name: t("settings.deviceId"), desc: t("settings.deviceIdDesc", { folder: p.settings.folder, id: p.deviceId }) },
     ];
