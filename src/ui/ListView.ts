@@ -60,7 +60,7 @@ export class ListView extends ItemView {
       const el = activeDocument.activeElement as HTMLElement | null;
       if (typingInField()) {
         if (!el || !this.contentEl.contains(el)) return true;
-        if (el instanceof HTMLInputElement && el.value) return true; // 検索欄は Esc で文字が消える（ブラウザ標準）
+        if (el.instanceOf(HTMLInputElement) && el.value) return true; // 検索欄は Esc で文字が消える（ブラウザ標準）
         el.blur();
         return false;
       }

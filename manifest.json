@@ -1,7 +1,7 @@
 {
   "id": "vocab-srs",
   "name": "Vocabit",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "minAppVersion": "1.11.4",
   "description": "Vocabulary flashcards with FSRS spaced repetition (SRS). Build an English word notebook with dictionary lookup, duplicate detection, CEFR levels and decks. Formerly Vocab SRS.",
   "author": "segawa-s",
